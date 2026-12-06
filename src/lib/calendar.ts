@@ -1,0 +1,114 @@
+import { pool } from './db';
+import type { Lang } from '@/i18n';
+
+export type Unit = {
+  id: number;
+  url_path: string;
+  kind: 'property' | 'room';
+  name_pt: string;
+  name_en: string;
+  base_price_cents: number | null;
+};
+
+export type DayCell = { day: string; available: boolean; priceCents: number | null };
+
+const UNIT_COLS = 'id, url_path, kind, name_pt, name_en, base_price_cents';
+
+export const unitName = (u: Unit, lang: Lang) => (lang === 'en' ? u.name_en : u.name_pt);
+
+export async function listUnits(): Promise<Unit[]> {
+  const { rows } = await pool.query<Unit>(`SELECT ${UNIT_COLS} FROM units ORDER BY sort_order, id`);
+  return rows;
+}
+
+export async function getUnitByPath(path: string): Promise<Unit | null> {
+  const { rows } = await pool.query<Unit>(`SELECT ${UNIT_COLS} FROM units WHERE url_path = $1`, [path]);
+  return rows[0] ?? null;
+}
+
+export async function getUnitById(id: number): Promise<Unit | null> {
+  const { rows } = await pool.query<Unit>(`SELECT ${UNIT_COLS} FROM units WHERE id = $1`, [id]);
+  return rows[0] ?? null;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const ymd = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
+const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+export function parseYm(s: string | undefined): { year: number; month: number } | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(s ?? '');
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  return month >= 1 && month <= 12 ? { year, month } : null;
+}
+
+export function currentYm(): { year: number; month: number } {
+  const now = new Date();
+  return { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 };
+}
+
+/**
+ * A date is unavailable for a unit if the unit itself is closed or booked, or if any related unit is.
+ * Related units: the property relates to every room, and each room relates to the property.
+ * Pending bookings hold their dates like confirmed ones.
+ */
+export async function getMonthCells(unit: Unit, year: number, month: number): Promise<DayCell[]> {
+  const { rows } = await pool.query(
+    `WITH rel AS (
+        SELECT id FROM units WHERE id = $1
+        UNION
+        SELECT v.id FROM units t JOIN units v
+          ON (t.kind = 'property' AND v.kind = 'room') OR (t.kind = 'room' AND v.kind = 'property')
+        WHERE t.id = $1
+      ),
+      days AS (
+        SELECT generate_series($2::date, $3::date, interval '1 day')::date AS day
+      )
+      SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
+        EXISTS (SELECT 1 FROM calendar_days cd
+                 WHERE cd.unit_id IN (SELECT id FROM rel) AND cd.day = d.day AND NOT cd.is_open) AS closed,
+        EXISTS (SELECT 1 FROM bookings b
+                 WHERE b.unit_id IN (SELECT id FROM rel) AND b.status IN ('pending', 'confirmed')
+                   AND d.day >= b.check_in AND d.day < b.check_out) AS booked,
+        COALESCE(
+          (SELECT cd.price_cents FROM calendar_days cd WHERE cd.unit_id = $1 AND cd.day = d.day),
+          $4::integer
+        ) AS price_cents
+      FROM days d
+      ORDER BY d.day`,
+    [unit.id, ymd(year, month, 1), ymd(year, month, daysInMonth(year, month)), unit.base_price_cents],
+  );
+  return rows.map((r) => ({
+    day: r.day,
+    available: !r.closed && !r.booked,
+    priceCents: r.price_cents,
+  }));
+}
+
+/** Validates YYYY-MM-DD bounds: real dates, from <= to, at most 366 days. */
+export function isValidRange(from: string, to: string): boolean {
+  const isDate = (s: string) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+  if (!isDate(from) || !isDate(to) || from > to) return false;
+  const spanDays = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+  return spanDays <= 366;
+}
+
+export async function setDaysOpen(unitId: number, from: string, to: string, open: boolean) {
+  await pool.query(
+    `INSERT INTO calendar_days (unit_id, day, is_open)
+     SELECT $1, d::date, $4 FROM generate_series($2::date, $3::date, interval '1 day') d
+     ON CONFLICT (unit_id, day) DO UPDATE SET is_open = EXCLUDED.is_open`,
+    [unitId, from, to, open],
+  );
+}
+
+export async function setDaysPrice(unitId: number, from: string, to: string, priceCents: number) {
+  await pool.query(
+    `INSERT INTO calendar_days (unit_id, day, price_cents)
+     SELECT $1, d::date, $4 FROM generate_series($2::date, $3::date, interval '1 day') d
+     ON CONFLICT (unit_id, day) DO UPDATE SET price_cents = EXCLUDED.price_cents`,
+    [unitId, from, to, priceCents],
+  );
+}
