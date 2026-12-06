@@ -54,7 +54,7 @@ export function HeroSlideshow({
           >
             <div
               className={`slide-img${s.src ? '' : ` placeholder-${i % 3}`}`}
-              style={s.src ? { backgroundImage: `url(${s.src})` } : undefined}
+              style={s.src ? { '--src': `url(${s.src})` } as React.CSSProperties : undefined}
               role="img"
               aria-label={s.alt}
             />
