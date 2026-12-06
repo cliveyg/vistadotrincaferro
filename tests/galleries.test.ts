@@ -7,6 +7,8 @@ import { getUnitByPath } from '@/lib/calendar';
 import {
   SLUG_RE,
   addPhotoToGalleries,
+  countPhotoGalleries,
+  moveId,
   deletePhoto,
   detectImageType,
   getGalleriesForUnit,
@@ -90,5 +92,23 @@ describe('uploads', () => {
     await removeUpload(src, dir);
     await expect(fs.access(path.join(dir, src.slice(7)))).rejects.toThrow();
     await fs.rm(dir, { recursive: true, force: true });
+  });
+});
+
+describe('gallery ordering and removal', () => {
+  it('moveId swaps with a neighbour and stops at the ends', () => {
+    expect(moveId([1, 2, 3], 2, 'up')).toEqual([2, 1, 3]);
+    expect(moveId([1, 2, 3], 2, 'down')).toEqual([1, 3, 2]);
+    expect(moveId([1, 2, 3], 1, 'up')).toEqual([1, 2, 3]);
+    expect(moveId([1, 2, 3], 3, 'down')).toEqual([1, 2, 3]);
+    expect(moveId([1, 2, 3], 9, 'up')).toEqual([1, 2, 3]);
+  });
+
+  it('counts how many galleries a photo is in', async () => {
+    const p = await photo(5);
+    expect(await countPhotoGalleries(p)).toBe(0);
+    const g = await saveGallery({ slug: 'test-count', unit_id: null, title_pt: 'G', title_en: 'G', title_fr: 'G', title_es: 'G' });
+    await addPhotoToGalleries(p, [g]);
+    expect(await countPhotoGalleries(p)).toBe(1);
   });
 });

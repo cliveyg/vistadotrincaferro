@@ -1,14 +1,22 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getGalleryById, getGalleryPhotoIds, listPhotos } from '@/lib/galleries';
+import { getGalleryById, getGalleryPhotoIds, getGalleryPhotos, listPhotos } from '@/lib/galleries';
 import { listUnits, unitName } from '@/lib/calendar';
-import { deleteGalleryAction, saveGalleryAction, setGalleryPhotosAction } from '../actions';
+import {
+  addPhotosToGalleryAction,
+  deleteGalleryAction,
+  movePhotoInGalleryAction,
+  removePhotoFromGalleryAction,
+  saveGalleryAction,
+} from '../actions';
 
 export const dynamic = 'force-dynamic';
 
 const MESSAGES: Record<string, string> = {
   saved: 'Gallery saved.',
-  'photos-saved': 'Photos updated. Changes are live on the public site.',
+  'photos-added': 'Photos added. Changes are live on the public site.',
+  'photo-removed': 'Photo removed from this gallery. It is still in the photo library.',
+  'order-saved': 'Order updated. Changes are live on the public site.',
   invalid: 'Check the slug (lowercase letters, numbers and dashes) and titles.',
   'slug-taken': 'Another gallery already uses that slug.',
 };
@@ -26,12 +34,13 @@ export default async function AdminGalleryEdit({
   if (!gallery) notFound();
   const { msg } = await searchParams;
 
-  const [photos, selected, units] = await Promise.all([
+  const [inGallery, allPhotos, units] = await Promise.all([
+    getGalleryPhotos(gallery.id),
     listPhotos(),
-    getGalleryPhotoIds(gallery.id),
     listUnits(),
   ]);
-  const inGallery = new Set(selected);
+  const memberIds = new Set(await getGalleryPhotoIds(gallery.id));
+  const available = allPhotos.filter((p) => !memberIds.has(p.id));
 
   return (
     <>
@@ -61,27 +70,59 @@ export default async function AdminGalleryEdit({
         <button type="submit">Save details</button>
       </form>
 
-      <form action={setGalleryPhotosAction} className="card">
+      <section className="card">
+        <h2>Photos in this gallery, in order</h2>
+        <p className="muted">Use the arrows to change the order. Removing a photo leaves it in the photo library.</p>
+        {inGallery.length === 0 && <p className="muted">No photos in this gallery yet.</p>}
+        <ol className="order-list">
+          {inGallery.map((p, i) => (
+            <li key={p.id} className="order-row">
+              <img src={p.src} alt={p.alt_en} loading="lazy" />
+              <span className="small">{p.alt_en}</span>
+              <div className="row-actions">
+                <form action={movePhotoInGalleryAction}>
+                  <input type="hidden" name="galleryId" value={gallery.id} />
+                  <input type="hidden" name="photoId" value={p.id} />
+                  <input type="hidden" name="dir" value="up" />
+                  <button type="submit" disabled={i === 0} aria-label="Move up">↑</button>
+                </form>
+                <form action={movePhotoInGalleryAction}>
+                  <input type="hidden" name="galleryId" value={gallery.id} />
+                  <input type="hidden" name="photoId" value={p.id} />
+                  <input type="hidden" name="dir" value="down" />
+                  <button type="submit" disabled={i === inGallery.length - 1} aria-label="Move down">↓</button>
+                </form>
+                <form action={removePhotoFromGalleryAction}>
+                  <input type="hidden" name="galleryId" value={gallery.id} />
+                  <input type="hidden" name="photoId" value={p.id} />
+                  <button type="submit" className="secondary">Remove</button>
+                </form>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <form action={addPhotosToGalleryAction} className="card">
         <input type="hidden" name="galleryId" value={gallery.id} />
-        <h2>Photos in this gallery</h2>
-        <p className="muted">A photo can be in several galleries. Photos are shown in the order listed here.</p>
+        <h2>Add photos from the library</h2>
+        {available.length === 0 && <p className="muted">Every photo is already in this gallery. <Link href="/admin/photos">Upload more</Link>.</p>}
         <div className="thumb-grid">
-          {photos.map((p) => (
+          {available.map((p) => (
             <label key={p.id} className="card thumb check">
-              <input type="checkbox" name="photoId" value={p.id} defaultChecked={inGallery.has(p.id)} />
+              <input type="checkbox" name="photoId" value={p.id} />
               <img src={p.src} alt={p.alt_en} loading="lazy" />
               <span className="muted small">{p.alt_en}</span>
             </label>
           ))}
         </div>
-        {photos.length === 0 && <p className="muted">No photos yet. <Link href="/admin/photos">Upload some</Link>.</p>}
-        <button type="submit">Save photos</button>
+        {available.length > 0 && <button type="submit">Add selected photos</button>}
       </form>
 
       <form action={deleteGalleryAction} className="card">
         <input type="hidden" name="id" value={gallery.id} />
         <p className="muted">Deleting a gallery keeps its photos in the library.</p>
-        <button type="submit">Delete gallery</button>
+        <button type="submit" className="secondary">Delete gallery</button>
       </form>
     </>
   );

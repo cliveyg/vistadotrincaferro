@@ -6,6 +6,7 @@ import { requireStaff } from '@/lib/auth';
 import {
   MAX_UPLOAD_BYTES,
   addPhotoToGalleries,
+  countPhotoGalleries,
   deletePhoto,
   detectImageType,
   insertPhoto,
@@ -53,6 +54,9 @@ export async function deletePhotoAction(formData: FormData) {
   await requireStaff();
   const id = Number(formData.get('id'));
   if (!Number.isInteger(id) || id <= 0) redirect('/admin/photos');
+
+  // A photo in any gallery cannot be deleted. Remove it from the galleries first.
+  if ((await countPhotoGalleries(id)) > 0) redirect('/admin/photos?msg=in-use');
 
   const src = await deletePhoto(id);
   if (src) await removeUpload(src);

@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
-import { SLUG_RE, deleteGallery, saveGallery, setGalleryPhotos } from '@/lib/galleries';
+import { SLUG_RE, deleteGallery, getGalleryPhotoIds, moveId, saveGallery, setGalleryPhotos } from '@/lib/galleries';
 
 // Server actions are public endpoints, so the staff session is checked in each one.
 
@@ -57,12 +57,38 @@ export async function deleteGalleryAction(formData: FormData) {
   redirect('/admin/galleries?msg=deleted');
 }
 
-export async function setGalleryPhotosAction(formData: FormData) {
-  await requireStaff();
+function galleryAndPhoto(formData: FormData) {
   const galleryId = Number(formData.get('galleryId'));
+  const photoId = Number(formData.get('photoId'));
   if (!Number.isInteger(galleryId) || galleryId <= 0) redirect('/admin/galleries');
-  const photoIds = formData.getAll('photoId').map(Number).filter(Number.isInteger);
-  await setGalleryPhotos(galleryId, photoIds);
+  return { galleryId, photoId: Number.isInteger(photoId) && photoId > 0 ? photoId : null };
+}
+
+export async function addPhotosToGalleryAction(formData: FormData) {
+  await requireStaff();
+  const { galleryId } = galleryAndPhoto(formData);
+  const current = await getGalleryPhotoIds(galleryId);
+  const added = formData.getAll('photoId').map(Number).filter((n) => Number.isInteger(n) && !current.includes(n));
+  await setGalleryPhotos(galleryId, [...current, ...added]);
   revalidatePath('/', 'layout');
-  redirect(`/admin/galleries/${galleryId}?msg=photos-saved`);
+  redirect(`/admin/galleries/${galleryId}?msg=photos-added`);
+}
+
+export async function removePhotoFromGalleryAction(formData: FormData) {
+  await requireStaff();
+  const { galleryId, photoId } = galleryAndPhoto(formData);
+  const current = await getGalleryPhotoIds(galleryId);
+  await setGalleryPhotos(galleryId, current.filter((id) => id !== photoId));
+  revalidatePath('/', 'layout');
+  redirect(`/admin/galleries/${galleryId}?msg=photo-removed`);
+}
+
+export async function movePhotoInGalleryAction(formData: FormData) {
+  await requireStaff();
+  const { galleryId, photoId } = galleryAndPhoto(formData);
+  const dir = formData.get('dir') === 'up' ? 'up' : 'down';
+  const next = moveId(await getGalleryPhotoIds(galleryId), photoId ?? -1, dir);
+  await setGalleryPhotos(galleryId, next);
+  revalidatePath('/', 'layout');
+  redirect(`/admin/galleries/${galleryId}?msg=order-saved`);
 }

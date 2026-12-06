@@ -11,6 +11,7 @@ const MESSAGES: Record<string, string> = {
   'too-big': 'That file is over 15 MB.',
   'bad-type': 'Only JPEG, PNG or WebP images are accepted.',
   'alt-required': 'Enter a description in both languages (300 characters max).',
+  'in-use': 'That photo is still in a gallery. Remove it from the galleries first.',
 };
 
 export default async function AdminPhotos({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
@@ -56,10 +57,14 @@ export default async function AdminPhotos({ searchParams }: { searchParams: Prom
             <img src={p.src} alt={p.alt_en} loading="lazy" />
             <p className="muted small">{p.alt_en}</p>
             {p.attribution && <p className="muted small">{p.attribution}</p>}
-            <form action={deletePhotoAction}>
-              <input type="hidden" name="id" value={p.id} />
-              <button type="submit">Delete</button>
-            </form>
+            {p.gallery_count > 0 ? (
+              <p className="muted small">In {p.gallery_count} {p.gallery_count === 1 ? 'gallery' : 'galleries'}. Remove it from them to delete.</p>
+            ) : (
+              <form action={deletePhotoAction}>
+                <input type="hidden" name="id" value={p.id} />
+                <button type="submit">Delete</button>
+              </form>
+            )}
           </div>
         ))}
       </div>

@@ -232,6 +232,16 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 .gallery-links .text-link { width: 100%; }
 
 .check { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; margin-top: 0.5rem; }
+
+.order-list { list-style: none; padding: 0; margin: 0; }
+.order-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0; border-bottom: 1px solid #eee3d0; flex-wrap: wrap; }
+.order-row img { width: 72px; height: 54px; object-fit: cover; border-radius: 0.375rem; }
+.order-row > span { flex: 1 1 8rem; min-width: 0; }
+.row-actions { display: flex; gap: 0.4rem; }
+.row-actions form { margin: 0; }
+.row-actions button { width: auto; margin: 0; padding: 0.4rem 0.7rem; min-height: 44px; min-width: 44px; background: var(--brand); }
+.row-actions button.secondary, button.secondary { background: #b8a58a; color: var(--ink); }
+button:disabled { opacity: 0.4; }
 input[type='checkbox'] { width: auto; margin: 0; }
 .thumb-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
 .thumb { margin: 0; display: flex; flex-direction: column; gap: 0.25rem; }

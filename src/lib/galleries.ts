@@ -79,15 +79,37 @@ export async function getGalleryPhotos(galleryId: number): Promise<Photo[]> {
 
 export async function getGalleryPhotoIds(galleryId: number): Promise<number[]> {
   const { rows } = await pool.query<{ photo_id: number }>(
-    'SELECT photo_id FROM gallery_photos WHERE gallery_id = $1',
+    'SELECT photo_id FROM gallery_photos WHERE gallery_id = $1 ORDER BY position, photo_id',
     [galleryId],
   );
   return rows.map((r) => r.photo_id);
 }
 
-export async function listPhotos(): Promise<Photo[]> {
-  const { rows } = await pool.query<Photo>(`SELECT ${PHOTO_COLS} FROM photos ORDER BY id DESC`);
+export async function listPhotos(): Promise<(Photo & { gallery_count: number })[]> {
+  const { rows } = await pool.query(
+    `SELECT ${PHOTO_COLS},
+       (SELECT count(*)::int FROM gallery_photos gp WHERE gp.photo_id = photos.id) AS gallery_count
+     FROM photos ORDER BY id DESC`,
+  );
   return rows;
+}
+
+export async function countPhotoGalleries(photoId: number): Promise<number> {
+  const { rows } = await pool.query<{ n: number }>(
+    'SELECT count(*)::int AS n FROM gallery_photos WHERE photo_id = $1',
+    [photoId],
+  );
+  return rows[0].n;
+}
+
+/** Moves one id up or down the list. Returns the list unchanged at either end or if id is absent. */
+export function moveId(ids: number[], id: number, dir: 'up' | 'down'): number[] {
+  const i = ids.indexOf(id);
+  const j = dir === 'up' ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= ids.length) return ids;
+  const next = [...ids];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
 }
 
 export async function saveGallery(input: {
