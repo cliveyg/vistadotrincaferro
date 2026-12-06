@@ -107,7 +107,57 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 .site-header nav { overflow-x: auto; white-space: nowrap; scrollbar-width: none; max-width: 100%; }
 .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; }
 .logo-placeholder { border: 1px dashed var(--ink); padding: 0.25rem 0.6rem; border-radius: 0.375rem; color: var(--ink); }
-.site-footer { background: #5b8aa3; color: #fff; }
+.lang-menu { position: relative; margin-left: auto; }
+.lang-menu summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.lang-menu summary::-webkit-details-marker { display: none; }
+.lang-menu .chev { font-size: 0.8rem; }
+.lang-menu ul {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.25rem);
+  min-width: 13rem;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: #fff;
+  border-radius: 0.75rem;
+  box-shadow: 0 6px 20px rgba(36, 67, 74, 0.18);
+  z-index: 20;
+}
+.lang-menu li a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.5rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.lang-menu li a:hover, .lang-menu li a:focus-visible { background: var(--paper); }
+.lang-menu li a[aria-current='true'] { font-weight: 700; }
+.lang-menu .flag {
+  display: inline-block;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.lang-menu .flag svg { display: block; width: 100%; height: 100%; }
+
 
 .gallery-grid { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin-top: 1rem; }
 .gallery-item { margin: 0; }

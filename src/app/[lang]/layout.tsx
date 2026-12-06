@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { isLang, localHref, t } from '@/i18n';
+import { isLang, localHref } from '@/i18n';
 import { listUnits, unitName } from '@/lib/calendar';
+import { LangSwitcher } from '@/components/LangSwitcher';
 
 export default async function LangLayout({
   children,
@@ -12,7 +13,6 @@ export default async function LangLayout({
 }) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
-  const d = t(lang);
   const units = await listUnits();
 
   return (
@@ -24,9 +24,7 @@ export default async function LangLayout({
             <Link key={u.id} href={localHref(lang, u.url_path)}>{unitName(u, lang)}</Link>
           ))}
         </nav>
-        <Link href={localHref(lang === 'pt' ? 'en' : 'pt')} hrefLang={lang === 'pt' ? 'en-GB' : 'pt-BR'} className="lang-switch">
-          {d.switchLang}
-        </Link>
+        <LangSwitcher lang={lang} />
       </header>
       {children}
       <footer className="site-footer">Vista do Trinca Ferro</footer>

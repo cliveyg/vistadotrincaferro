@@ -18,6 +18,7 @@ export function middleware(req: NextRequest) {
   }
 
   headers.set('x-lang', 'pt');
+  headers.set('x-pathname', pathname);
   const url = req.nextUrl.clone();
   url.pathname = pathname === '/' ? '/pt' : `/pt${pathname}`;
   return NextResponse.rewrite(url, { request: { headers } });
