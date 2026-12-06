@@ -316,18 +316,26 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
   background-position: center;
   background-repeat: no-repeat;
 }
-/* Phones: show the whole photo, with a blurred copy of it behind so there are no hard edges. */
+/* Phones: show the whole photo, with a blurred copy of it behind so there are no hard edges.
+   The blur is a ::before layer and the sharp photo sits on ::after above it. */
 @media (max-width: 719px) {
-  .slide-img { background-size: contain; }
-  .slide-img::before {
+  .slide-img { background-image: none; }
+  .slide-img::before,
+  .slide-img::after {
     content: '';
     position: absolute;
-    inset: -10%;
-    z-index: -1;
+    inset: 0;
     background-image: var(--src, none);
-    background-size: cover;
+    background-repeat: no-repeat;
     background-position: center;
+  }
+  .slide-img::before {
+    inset: -10%;
+    background-size: cover;
     filter: blur(24px) brightness(0.75);
+  }
+  .slide-img::after {
+    background-size: contain;
   }
 }
 .placeholder-0 { background: linear-gradient(160deg, #fbe7a1 0%, #f6d774 55%, #a9d6b8 100%); }
