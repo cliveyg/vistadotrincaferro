@@ -85,12 +85,15 @@ export default async function HomePage({
       <HeroSlideshow slides={slides}>
         <h1>{content.headline}</h1>
         <p>{content.intro}</p>
+      </HeroSlideshow>
+
+      <div className="search-wrap">
         <BookingSearch
           lang={lang}
           units={units.map((u) => ({ id: u.id, label: unitName(u, lang) }))}
           values={{ unit: sp.unit, from: sp.from, to: sp.to, guests: sp.guests }}
         />
-      </HeroSlideshow>
+      </div>
 
       {searchResults && (
         <section className="section">
