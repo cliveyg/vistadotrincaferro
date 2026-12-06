@@ -1,5 +1,4 @@
 import { requireStaff } from '@/lib/auth';
-import { logoutAction } from '../actions';
 
 export default async function AdminHome() {
   const staff = await requireStaff();
@@ -14,9 +13,6 @@ export default async function AdminHome() {
         <p><a href="/admin/photos">Photos</a></p>
         <p className="muted">Galleries and photo uploads will appear here.</p>
       </div>
-      <form action={logoutAction}>
-        <button type="submit">Sign out</button>
-      </form>
     </>
   );
 }

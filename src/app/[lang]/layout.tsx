@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isLang, localHref, t } from '@/i18n';
+import { getStaffSession } from '@/lib/auth';
 import { listUnits, unitName, unitPath } from '@/lib/calendar';
 import { LangSwitcher } from '@/components/LangSwitcher';
 
@@ -15,6 +16,9 @@ export default async function LangLayout({
   if (!isLang(lang)) notFound();
   const units = await listUnits();
   const d = t(lang);
+  const staff = await getStaffSession();
+  const staffHref = staff ? '/admin' : '/admin/login';
+  const staffLabel = staff ? d.adminLink : d.staffLogin;
 
   return (
     <>
@@ -22,7 +26,7 @@ export default async function LangLayout({
         <Link href={localHref(lang)} className="brand logo-placeholder" aria-label="Logo here">Logo here</Link>
         <div className="header-right">
           <LangSwitcher lang={lang} />
-          <Link href="/admin/login" className="staff-link">{d.staffLogin}</Link>
+          <Link href={staffHref} className="staff-link">{staffLabel}</Link>
           <details className="nav-menu">
             <summary aria-label={d.menu}>
               <span className="burger" aria-hidden="true"><i /><i /><i /></span>
@@ -31,7 +35,7 @@ export default async function LangLayout({
               {units.map((u) => (
                 <Link key={u.id} href={localHref(lang, unitPath(u, lang))}>{unitName(u, lang)}</Link>
               ))}
-              <Link href="/admin/login" className="menu-login">{d.staffLogin}</Link>
+              <Link href={staffHref} className="menu-login">{staffLabel}</Link>
             </nav>
           </details>
         </div>

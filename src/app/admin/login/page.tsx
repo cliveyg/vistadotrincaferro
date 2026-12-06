@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState } from 'react';
 import { loginAction, type FormState } from '../actions';
 
@@ -9,6 +10,7 @@ export default function LoginPage() {
   const [state, formAction, pending] = useActionState(loginAction, initial);
   return (
     <main>
+      <p><Link href="/en" className="admin-back">← Back to site</Link></p>
       <h1>Staff sign in</h1>
       <form action={formAction} className="card" autoComplete="on">
         {state.error && <p className="error" role="alert">{state.error}</p>}
