@@ -1,0 +1,94 @@
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { pool } from '@/lib/db';
+import { getUnitByPath } from '@/lib/calendar';
+import {
+  SLUG_RE,
+  addPhotoToGalleries,
+  deletePhoto,
+  detectImageType,
+  getGalleriesForUnit,
+  getGalleryPhotoIds,
+  insertPhoto,
+  removeUpload,
+  saveGallery,
+  setGalleryPhotos,
+  writeUpload,
+} from '@/lib/galleries';
+
+// Test rows use a 'test-' prefix so the seeded galleries and placeholder photos are left alone.
+beforeEach(async () => {
+  await pool.query("DELETE FROM galleries WHERE slug LIKE 'test-%'");
+  await pool.query("DELETE FROM photos WHERE src LIKE '/media/test-%' OR src LIKE '/test-%'");
+});
+
+const photo = (n: number) => insertPhoto({ src: `/test-${n}.jpg`, alt_pt: `Foto ${n}`, alt_en: `Photo ${n}` });
+
+describe('galleries and photos', () => {
+  it('one photo can sit in several galleries and shows in each', async () => {
+    const shared = await photo(1);
+    const a = await saveGallery({ slug: 'test-a', unit_id: null, title_pt: 'A', title_en: 'A' });
+    const b = await saveGallery({ slug: 'test-b', unit_id: null, title_pt: 'B', title_en: 'B' });
+    await addPhotoToGalleries(shared, [a, b]);
+    expect(await getGalleryPhotoIds(a)).toEqual([shared]);
+    expect(await getGalleryPhotoIds(b)).toEqual([shared]);
+  });
+
+  it('setGalleryPhotos replaces membership and keeps the given order', async () => {
+    const [p1, p2, p3] = [await photo(1), await photo(2), await photo(3)];
+    const g = await saveGallery({ slug: 'test-order', unit_id: null, title_pt: 'G', title_en: 'G' });
+    await setGalleryPhotos(g, [p3, p1, p3]);
+    expect(await getGalleryPhotoIds(g)).toEqual(expect.arrayContaining([p1, p3]));
+    expect(await getGalleryPhotoIds(g)).not.toContain(p2);
+    const { rows } = await pool.query(
+      'SELECT photo_id FROM gallery_photos WHERE gallery_id = $1 ORDER BY position',
+      [g],
+    );
+    expect(rows.map((r) => r.photo_id)).toEqual([p3, p1]);
+  });
+
+  it('deleting a photo removes it from every gallery', async () => {
+    const p = await photo(4);
+    const g = await saveGallery({ slug: 'test-del', unit_id: null, title_pt: 'G', title_en: 'G' });
+    await addPhotoToGalleries(p, [g]);
+    expect(await deletePhoto(p)).toBe('/test-4.jpg');
+    expect(await getGalleryPhotoIds(g)).toEqual([]);
+  });
+
+  it('lists a unit\'s galleries, and shared galleries when unit is null', async () => {
+    const room = await getUnitByPath('chales/beija-flor');
+    const own = await getGalleriesForUnit(room!.id);
+    expect(own.map((g) => g.slug)).toContain('beija-flor');
+    const shared = await getGalleriesForUnit(null);
+    expect(shared.map((g) => g.slug)).toContain('area-externa');
+    expect(shared.every((g) => g.unit_id === null)).toBe(true);
+  });
+
+  it('accepts only lowercase URL slugs', () => {
+    expect(SLUG_RE.test('casa-tucano')).toBe(true);
+    expect(SLUG_RE.test('Casa Tucano')).toBe(false);
+    expect(SLUG_RE.test('../etc')).toBe(false);
+  });
+});
+
+describe('uploads', () => {
+  it('detects JPEG, PNG and WebP by content and rejects other files', () => {
+    expect(detectImageType(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]))?.ext).toBe('jpg');
+    expect(detectImageType(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))?.ext).toBe('png');
+    expect(detectImageType(Buffer.from('RIFF\0\0\0\0WEBPVP8 ', 'binary'))?.ext).toBe('webp');
+    expect(detectImageType(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).toBeNull();
+  });
+
+  it('writes an uploaded file under a random name and removes it again', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'vista-upload-'));
+    const buf = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    const src = await writeUpload(buf, { ext: 'jpg', mime: 'image/jpeg' }, dir);
+    expect(src).toMatch(/^\/media\/[a-f0-9]{32}\.jpg$/);
+    expect(await fs.readFile(path.join(dir, src.slice(7)))).toEqual(buf);
+    await removeUpload(src, dir);
+    await expect(fs.access(path.join(dir, src.slice(7)))).rejects.toThrow();
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+});

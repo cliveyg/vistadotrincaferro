@@ -1,0 +1,50 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { requireStaff } from '@/lib/auth';
+import {
+  MAX_UPLOAD_BYTES,
+  addPhotoToGalleries,
+  deletePhoto,
+  detectImageType,
+  insertPhoto,
+  removeUpload,
+  writeUpload,
+} from '@/lib/galleries';
+
+// Server actions are public endpoints, so the staff session is checked in each one.
+
+export async function uploadPhotoAction(formData: FormData) {
+  await requireStaff();
+  const file = formData.get('file');
+  if (!(file instanceof File) || file.size === 0) redirect('/admin/photos?msg=no-file');
+  if (file.size > MAX_UPLOAD_BYTES) redirect('/admin/photos?msg=too-big');
+
+  const buf = Buffer.from(await file.arrayBuffer());
+  const type = detectImageType(buf);
+  if (!type) redirect('/admin/photos?msg=bad-type');
+
+  const altPt = String(formData.get('alt_pt') ?? '').trim();
+  const altEn = String(formData.get('alt_en') ?? '').trim();
+  if (!altPt || !altEn || altPt.length > 300 || altEn.length > 300) redirect('/admin/photos?msg=alt-required');
+
+  const src = await writeUpload(buf, type);
+  const credit = String(formData.get('attribution') ?? '').trim().slice(0, 300) || null;
+  const id = await insertPhoto({ src, alt_pt: altPt, alt_en: altEn, attribution: credit });
+  await addPhotoToGalleries(id, formData.getAll('galleryId').map(Number).filter(Number.isInteger));
+
+  revalidatePath('/', 'layout');
+  redirect('/admin/photos?msg=uploaded');
+}
+
+export async function deletePhotoAction(formData: FormData) {
+  await requireStaff();
+  const id = Number(formData.get('id'));
+  if (!Number.isInteger(id) || id <= 0) redirect('/admin/photos');
+
+  const src = await deletePhoto(id);
+  if (src) await removeUpload(src);
+  revalidatePath('/', 'layout');
+  redirect('/admin/photos?msg=deleted');
+}

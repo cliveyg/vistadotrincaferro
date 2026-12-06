@@ -13,6 +13,11 @@ export function localHref(lang: Lang, path = ''): string {
   return `${base}/${path}`.replace(/\/$/, '') || '/';
 }
 
+/** Gallery URLs are localised: /galeria/<slug> in Portuguese, /en/gallery/<slug> in English. */
+export function galleryHref(lang: Lang, slug: string): string {
+  return lang === 'en' ? `/en/gallery/${slug}` : `/galeria/${slug}`;
+}
+
 export function fmtMoney(cents: number, lang: Lang): string {
   return new Intl.NumberFormat(INTL_LOCALE[lang], {
     style: 'currency',
@@ -41,6 +46,10 @@ const dictionaries = {
     stayCta: 'Ver mais',
     from: 'A partir de',
     perNight: 'por noite',
+    photosTitle: 'Fotos',
+    noPhotos: 'Ainda não há fotos.',
+    source: 'fonte',
+    groundsTitle: 'Área externa',
   },
   en: {
     tagline: 'A small guesthouse with three stays and the whole property for exclusive bookings.',
@@ -61,6 +70,10 @@ const dictionaries = {
     stayCta: 'Learn more',
     from: 'From',
     perNight: 'per night',
+    photosTitle: 'Photos',
+    noPhotos: 'No photos yet.',
+    source: 'source',
+    groundsTitle: 'Grounds',
   },
 };
 

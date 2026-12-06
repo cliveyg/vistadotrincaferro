@@ -1,0 +1,59 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { requireStaff } from '@/lib/auth';
+import { SLUG_RE, deleteGallery, saveGallery, setGalleryPhotos } from '@/lib/galleries';
+
+// Server actions are public endpoints, so the staff session is checked in each one.
+
+export async function saveGalleryAction(formData: FormData) {
+  await requireStaff();
+  const idRaw = String(formData.get('id') ?? '');
+  const id = idRaw ? Number(idRaw) : undefined;
+  const back = id ? `/admin/galleries/${id}` : '/admin/galleries';
+
+  const slug = String(formData.get('slug') ?? '').trim().toLowerCase();
+  const titlePt = String(formData.get('title_pt') ?? '').trim();
+  const titleEn = String(formData.get('title_en') ?? '').trim();
+  const unitRaw = String(formData.get('unit_id') ?? '');
+  const unitId = unitRaw ? Number(unitRaw) : null;
+
+  const valid =
+    SLUG_RE.test(slug) &&
+    titlePt.length > 0 && titlePt.length <= 200 &&
+    titleEn.length > 0 && titleEn.length <= 200 &&
+    (unitId === null || Number.isInteger(unitId)) &&
+    (id === undefined || Number.isInteger(id));
+  if (!valid) redirect(`${back}?msg=invalid`);
+
+  let savedId: number;
+  try {
+    savedId = await saveGallery({ id, slug, unit_id: unitId, title_pt: titlePt, title_en: titleEn });
+  } catch (err) {
+    // 23505 = unique violation, i.e. the slug is already used by another gallery.
+    if ((err as { code?: string }).code === '23505') redirect(`${back}?msg=slug-taken`);
+    throw err;
+  }
+  revalidatePath('/', 'layout');
+  redirect(`/admin/galleries/${savedId}?msg=saved`);
+}
+
+export async function deleteGalleryAction(formData: FormData) {
+  await requireStaff();
+  const id = Number(formData.get('id'));
+  if (!Number.isInteger(id) || id <= 0) redirect('/admin/galleries');
+  await deleteGallery(id);
+  revalidatePath('/', 'layout');
+  redirect('/admin/galleries?msg=deleted');
+}
+
+export async function setGalleryPhotosAction(formData: FormData) {
+  await requireStaff();
+  const galleryId = Number(formData.get('galleryId'));
+  if (!Number.isInteger(galleryId) || galleryId <= 0) redirect('/admin/galleries');
+  const photoIds = formData.getAll('photoId').map(Number).filter(Number.isInteger);
+  await setGalleryPhotos(galleryId, photoIds);
+  revalidatePath('/', 'layout');
+  redirect(`/admin/galleries/${galleryId}?msg=photos-saved`);
+}

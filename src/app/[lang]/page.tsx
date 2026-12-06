@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { fmtMoney, localHref, t, type Lang } from '@/i18n';
+import { fmtMoney, galleryHref, localHref, t, type Lang } from '@/i18n';
 import { HeroSlideshow } from '@/components/HeroSlideshow';
+import { getGalleriesForUnit, galleryTitle } from '@/lib/galleries';
 import { listUnits, unitName } from '@/lib/calendar';
 import { getContent } from '@/lib/content';
 
@@ -26,6 +27,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: Lan
   const content = await getContent('home', lang);
   const property = units.find((u) => u.kind === 'property');
   const rooms = units.filter((u) => u.kind === 'room');
+  const groundsGalleries = await getGalleriesForUnit(null);
   const texts = await Promise.all(units.map((u) => getContent(`unit-${u.id}`, lang, unitName(u, lang))));
   const textById = new Map(units.map((u, i) => [u.id, texts[i]]));
   const textOf = (id: number) => textById.get(id) ?? { headline: '', intro: '' };
@@ -97,6 +99,19 @@ export default async function HomePage({ params }: { params: Promise<{ lang: Lan
           ))}
         </div>
       </section>
+
+      {groundsGalleries.length > 0 && (
+        <section className="section">
+          <h2>{d.groundsTitle}</h2>
+          <ul className="gallery-links">
+            {groundsGalleries.map((g) => (
+              <li key={g.id}>
+                <Link className="text-link" href={galleryHref(lang, g.slug)}>{galleryTitle(g, lang)}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

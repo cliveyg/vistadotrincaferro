@@ -1,0 +1,196 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { pool } from './db';
+import type { Lang } from '@/i18n';
+
+export type Gallery = {
+  id: number;
+  slug: string;
+  unit_id: number | null;
+  title_pt: string;
+  title_en: string;
+};
+
+export type Photo = {
+  id: number;
+  src: string;
+  alt_pt: string;
+  alt_en: string;
+  width: number | null;
+  height: number | null;
+  licence: string | null;
+  attribution: string | null;
+  source_url: string | null;
+};
+
+export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+export const MEDIA_NAME_RE = /^[a-f0-9]{32}\.(jpg|png|webp)$/;
+
+export const defaultUploadDir = () => process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads');
+
+export const galleryTitle = (g: Pick<Gallery, 'title_pt' | 'title_en'>, lang: Lang) =>
+  lang === 'en' ? g.title_en : g.title_pt;
+export const photoAlt = (p: Pick<Photo, 'alt_pt' | 'alt_en'>, lang: Lang) => (lang === 'en' ? p.alt_en : p.alt_pt);
+
+const GALLERY_COLS = 'id, slug, unit_id, title_pt, title_en';
+const PHOTO_COLS = 'id, src, alt_pt, alt_en, width, height, licence, attribution, source_url';
+
+export async function listGalleries(): Promise<Gallery[]> {
+  const { rows } = await pool.query<Gallery>(`SELECT ${GALLERY_COLS} FROM galleries ORDER BY sort_order, id`);
+  return rows;
+}
+
+export async function getGalleryBySlug(slug: string): Promise<Gallery | null> {
+  const { rows } = await pool.query<Gallery>(`SELECT ${GALLERY_COLS} FROM galleries WHERE slug = $1`, [slug]);
+  return rows[0] ?? null;
+}
+
+export async function getGalleryById(id: number): Promise<Gallery | null> {
+  const { rows } = await pool.query<Gallery>(`SELECT ${GALLERY_COLS} FROM galleries WHERE id = $1`, [id]);
+  return rows[0] ?? null;
+}
+
+/** Galleries for one unit, or the shared areas when unitId is null. */
+export async function getGalleriesForUnit(unitId: number | null): Promise<Gallery[]> {
+  const { rows } = await pool.query<Gallery>(
+    `SELECT ${GALLERY_COLS} FROM galleries WHERE unit_id IS NOT DISTINCT FROM $1 ORDER BY sort_order, id`,
+    [unitId],
+  );
+  return rows;
+}
+
+export async function getGalleryPhotos(galleryId: number): Promise<Photo[]> {
+  const { rows } = await pool.query<Photo>(
+    `SELECT p.${PHOTO_COLS.split(', ').join(', p.')} FROM gallery_photos gp
+       JOIN photos p ON p.id = gp.photo_id
+      WHERE gp.gallery_id = $1
+      ORDER BY gp.position, p.id`,
+    [galleryId],
+  );
+  return rows;
+}
+
+export async function getGalleryPhotoIds(galleryId: number): Promise<number[]> {
+  const { rows } = await pool.query<{ photo_id: number }>(
+    'SELECT photo_id FROM gallery_photos WHERE gallery_id = $1',
+    [galleryId],
+  );
+  return rows.map((r) => r.photo_id);
+}
+
+export async function listPhotos(): Promise<Photo[]> {
+  const { rows } = await pool.query<Photo>(`SELECT ${PHOTO_COLS} FROM photos ORDER BY id DESC`);
+  return rows;
+}
+
+export async function saveGallery(input: {
+  id?: number;
+  slug: string;
+  unit_id: number | null;
+  title_pt: string;
+  title_en: string;
+}): Promise<number> {
+  if (input.id) {
+    const { rows } = await pool.query<{ id: number }>(
+      `UPDATE galleries SET slug = $1, unit_id = $2, title_pt = $3, title_en = $4 WHERE id = $5 RETURNING id`,
+      [input.slug, input.unit_id, input.title_pt, input.title_en, input.id],
+    );
+    return rows[0].id;
+  }
+  const { rows } = await pool.query<{ id: number }>(
+    `INSERT INTO galleries (slug, unit_id, title_pt, title_en) VALUES ($1, $2, $3, $4) RETURNING id`,
+    [input.slug, input.unit_id, input.title_pt, input.title_en],
+  );
+  return rows[0].id;
+}
+
+export async function deleteGallery(id: number) {
+  await pool.query('DELETE FROM galleries WHERE id = $1', [id]);
+}
+
+/** Replaces a gallery's photos. Position follows the order of photoIds. */
+export async function setGalleryPhotos(galleryId: number, photoIds: number[]) {
+  const unique = [...new Set(photoIds)];
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('DELETE FROM gallery_photos WHERE gallery_id = $1', [galleryId]);
+    if (unique.length > 0) {
+      await client.query(
+        `INSERT INTO gallery_photos (gallery_id, photo_id, position)
+         SELECT $1, p, ord - 1 FROM unnest($2::int[]) WITH ORDINALITY AS t(p, ord)`,
+        [galleryId, unique],
+      );
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export async function insertPhoto(p: {
+  src: string;
+  alt_pt: string;
+  alt_en: string;
+  licence?: string | null;
+  attribution?: string | null;
+  source_url?: string | null;
+}): Promise<number> {
+  const { rows } = await pool.query<{ id: number }>(
+    `INSERT INTO photos (src, alt_pt, alt_en, licence, attribution, source_url)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [p.src, p.alt_pt, p.alt_en, p.licence ?? null, p.attribution ?? null, p.source_url ?? null],
+  );
+  return rows[0].id;
+}
+
+export async function addPhotoToGalleries(photoId: number, galleryIds: number[]) {
+  if (galleryIds.length === 0) return;
+  await pool.query(
+    `INSERT INTO gallery_photos (gallery_id, photo_id, position)
+     SELECT g, $1, 0 FROM unnest($2::int[]) AS g
+     ON CONFLICT DO NOTHING`,
+    [photoId, galleryIds],
+  );
+}
+
+/** Deletes the photo row (removing it from every gallery) and returns its src for file cleanup. */
+export async function deletePhoto(id: number): Promise<string | null> {
+  const { rows } = await pool.query<{ src: string }>('DELETE FROM photos WHERE id = $1 RETURNING src', [id]);
+  return rows[0]?.src ?? null;
+}
+
+export type ImageType = { ext: 'jpg' | 'png' | 'webp'; mime: string };
+
+/** Checks the file's magic bytes, not the client-supplied type. SVG is deliberately not accepted. */
+export function detectImageType(buf: Buffer): ImageType | null {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return { ext: 'jpg', mime: 'image/jpeg' };
+  }
+  if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return { ext: 'png', mime: 'image/png' };
+  }
+  if (buf.length >= 12 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') {
+    return { ext: 'webp', mime: 'image/webp' };
+  }
+  return null;
+}
+
+export async function writeUpload(buf: Buffer, type: ImageType, dir = defaultUploadDir()): Promise<string> {
+  await fs.mkdir(dir, { recursive: true });
+  const name = `${crypto.randomBytes(16).toString('hex')}.${type.ext}`;
+  await fs.writeFile(path.join(dir, name), buf, { flag: 'wx' });
+  return `/media/${name}`;
+}
+
+export async function removeUpload(src: string, dir = defaultUploadDir()) {
+  if (!src.startsWith('/media/')) return;
+  const name = src.slice('/media/'.length);
+  if (!MEDIA_NAME_RE.test(name)) return;
+  await fs.rm(path.join(dir, name), { force: true });
+}
