@@ -1,7 +1,7 @@
 #!/bin/bash
 # Publishes vistadotrincaferro.local on the local network so phones can resolve it.
 # Points the name at this Mac's current Wi-Fi IP and re-publishes if the IP changes
-# or the advertisement stops. Started at login by com.vistadotrincaferro.mdns.plist.
+# or the advertisement stops. Run it manually in a terminal; Ctrl-C stops it.
 NAME=vistadotrincaferro.local
 PORT=443
 
