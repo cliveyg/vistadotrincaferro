@@ -37,6 +37,10 @@ const dictionaries = {
     switchLang: 'English',
     notFound: 'Página não encontrada.',
     home: 'Início',
+    aboutTitle: 'Conheça o espaço',
+    stayCta: 'Ver mais',
+    from: 'A partir de',
+    perNight: 'por noite',
   },
   en: {
     tagline: 'A small guesthouse with three stays and the whole property for exclusive bookings.',
@@ -53,6 +57,10 @@ const dictionaries = {
     switchLang: 'Português',
     notFound: 'Page not found.',
     home: 'Home',
+    aboutTitle: 'Discover the property',
+    stayCta: 'Learn more',
+    from: 'From',
+    perNight: 'per night',
   },
 };
 

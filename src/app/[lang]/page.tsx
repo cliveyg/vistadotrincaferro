@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { localHref, t, type Lang } from '@/i18n';
+import { fmtMoney, localHref, t, type Lang } from '@/i18n';
+import { HeroSlideshow } from '@/components/HeroSlideshow';
 import { listUnits, unitName } from '@/lib/calendar';
 import { getContent } from '@/lib/content';
 
@@ -23,6 +24,14 @@ export default async function HomePage({ params }: { params: Promise<{ lang: Lan
   const d = t(lang);
   const units = await listUnits();
   const content = await getContent('home', lang);
+  const property = units.find((u) => u.kind === 'property');
+  const rooms = units.filter((u) => u.kind === 'room');
+  const texts = await Promise.all(units.map((u) => getContent(`unit-${u.id}`, lang, unitName(u, lang))));
+  const textById = new Map(units.map((u, i) => [u.id, texts[i]]));
+  const textOf = (id: number) => textById.get(id) ?? { headline: '', intro: '' };
+  const propertyHref = localHref(lang, property?.url_path ?? '');
+  // Placeholder slides until real photos are uploaded through the gallery admin.
+  const slides = units.map((u) => ({ alt: unitName(u, lang) }));
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'LodgingBusiness',
@@ -32,17 +41,53 @@ export default async function HomePage({ params }: { params: Promise<{ lang: Lan
   };
 
   return (
-    <main>
+    <main className="home">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <h1>{content.headline}</h1>
-      <p>{content.intro}</p>
-      <h2>{d.accommodation}</h2>
-      {units.map((u) => (
-        <Link key={u.id} href={localHref(lang, u.url_path)} className="card unit-card">
-          <strong>{unitName(u, lang)}</strong>
-          <span className="muted">{d.viewCalendar}</span>
-        </Link>
-      ))}
+
+      <HeroSlideshow slides={slides}>
+        <h1>{content.headline}</h1>
+        <p>{content.intro}</p>
+        <nav className="booking-bar" aria-label={d.availability}>
+          {units.map((u) => (
+            <Link key={u.id} href={localHref(lang, u.url_path)} className="booking-chip">
+              {unitName(u, lang)}
+            </Link>
+          ))}
+        </nav>
+      </HeroSlideshow>
+
+      {property && (
+        <section className="section">
+          <h2>{d.aboutTitle}</h2>
+          <div className="split">
+            <div className="photo photo-wide" aria-hidden="true" />
+            <div>
+              <h3>{textOf(property.id).headline}</h3>
+              <p>{textOf(property.id).intro}</p>
+              <Link className="text-link" href={propertyHref}>{d.stayCta}</Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="section">
+        <h2>{d.accommodation}</h2>
+        <div className="stay-grid">
+          {rooms.map((u) => (
+            <article key={u.id} className="stay-card">
+              <div className="photo" aria-hidden="true" />
+              <div className="stay-body">
+                <h3>{unitName(u, lang)}</h3>
+                {textOf(u.id).intro && <p className="muted">{textOf(u.id).intro}</p>}
+                {u.base_price_cents != null && (
+                  <p className="price">{d.from} {fmtMoney(u.base_price_cents, lang)} {d.perNight}</p>
+                )}
+                <Link className="text-link" href={localHref(lang, u.url_path)}>{d.stayCta}</Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }
