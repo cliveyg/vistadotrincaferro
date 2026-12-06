@@ -4,6 +4,7 @@ import type { Lang } from '@/i18n';
 export type Unit = {
   id: number;
   url_path: string;
+  url_path_en: string;
   kind: 'property' | 'room';
   name_pt: string;
   name_en: string;
@@ -12,17 +13,32 @@ export type Unit = {
 
 export type DayCell = { day: string; available: boolean; priceCents: number | null };
 
-const UNIT_COLS = 'id, url_path, kind, name_pt, name_en, base_price_cents';
+const UNIT_COLS = 'id, url_path, url_path_en, kind, name_pt, name_en, base_price_cents';
 
 export const unitName = (u: Unit, lang: Lang) => (lang === 'en' ? u.name_en : u.name_pt);
+
+/** Path (no leading slash) for a unit in the given language, e.g. chales/beija-flor or chalets/beija-flor. */
+export const unitPath = (u: Pick<Unit, 'url_path' | 'url_path_en'>, lang: Lang) =>
+  lang === 'en' ? u.url_path_en : u.url_path;
 
 export async function listUnits(): Promise<Unit[]> {
   const { rows } = await pool.query<Unit>(`SELECT ${UNIT_COLS} FROM units ORDER BY sort_order, id`);
   return rows;
 }
 
-export async function getUnitByPath(path: string): Promise<Unit | null> {
-  const { rows } = await pool.query<Unit>(`SELECT ${UNIT_COLS} FROM units WHERE url_path = $1`, [path]);
+/** Looks a unit up by the path for one language, so /en/chales/... does not match. */
+export async function getUnitByPath(path: string, lang: Lang = 'pt'): Promise<Unit | null> {
+  const column = lang === 'en' ? 'url_path_en' : 'url_path';
+  const { rows } = await pool.query<Unit>(`SELECT ${UNIT_COLS} FROM units WHERE ${column} = $1`, [path]);
+  return rows[0] ?? null;
+}
+
+/** Finds a unit by either language's path. Used to map a page to its equivalent in the other language. */
+export async function findUnitByAnyPath(path: string): Promise<Unit | null> {
+  const { rows } = await pool.query<Unit>(
+    `SELECT ${UNIT_COLS} FROM units WHERE url_path = $1 OR url_path_en = $1 LIMIT 1`,
+    [path],
+  );
   return rows[0] ?? null;
 }
 

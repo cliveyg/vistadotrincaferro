@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { galleryHref, isLang, localHref, t, type Lang } from '@/i18n';
-import { getUnitById, unitName } from '@/lib/calendar';
+import { getUnitById, unitName, unitPath } from '@/lib/calendar';
 import { getGalleryBySlug, getGalleryPhotos, galleryTitle, photoAlt } from '@/lib/galleries';
 
 type Params = Promise<{ lang: string; slug: string }>;
@@ -43,7 +43,7 @@ export default async function GalleryPage({ params }: { params: Params }) {
       <h1>{galleryTitle(gallery, lang)}</h1>
       {unit && (
         <p>
-          <Link className="text-link" href={localHref(lang, unit.url_path)}>{unitName(unit, lang)}</Link>
+          <Link className="text-link" href={localHref(lang, unitPath(unit, lang))}>{unitName(unit, lang)}</Link>
         </p>
       )}
       {photos.length === 0 && <p className="muted">{d.noPhotos}</p>}

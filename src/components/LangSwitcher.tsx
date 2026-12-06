@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import type { Lang } from '@/i18n';
+import { alternatePath } from '@/lib/routes';
 
 // Round flag icons drawn as simple inline SVG (no external images).
 function FlagBr() {
@@ -28,13 +29,12 @@ function FlagUk() {
 
 // Server-rendered <details> dropdown: works without client JavaScript.
 export async function LangSwitcher({ lang }: { lang: Lang }) {
-  // Set by src/middleware.ts to the path the visitor requested, e.g. /en/chales/beija-flor.
+  // Set by src/middleware.ts to the path the visitor requested, e.g. /en/chalets/beija-flor.
   const requested = (await headers()).get('x-pathname') ?? '/';
-  const base = requested.replace(/^\/en(?=\/|$)/, '') || '/';
 
   const options = [
-    { code: 'pt' as const, label: 'Português, BR', href: base, Flag: FlagBr },
-    { code: 'en' as const, label: 'English, UK', href: base === '/' ? '/en' : `/en${base}`, Flag: FlagUk },
+    { code: 'pt' as const, label: 'Português, BR', href: await alternatePath(requested, 'pt'), Flag: FlagBr },
+    { code: 'en' as const, label: 'English, UK', href: await alternatePath(requested, 'en'), Flag: FlagUk },
   ];
   const current = options.find((o) => o.code === lang)!;
   const CurrentFlag = current.Flag;

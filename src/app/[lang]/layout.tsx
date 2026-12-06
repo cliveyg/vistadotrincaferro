@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isLang, localHref } from '@/i18n';
-import { listUnits, unitName } from '@/lib/calendar';
+import { listUnits, unitName, unitPath } from '@/lib/calendar';
 import { LangSwitcher } from '@/components/LangSwitcher';
 
 export default async function LangLayout({
@@ -21,7 +21,7 @@ export default async function LangLayout({
         <Link href={localHref(lang)} className="brand logo-placeholder" aria-label="Logo here">Logo here</Link>
         <nav aria-label="Main">
           {units.map((u) => (
-            <Link key={u.id} href={localHref(lang, u.url_path)}>{unitName(u, lang)}</Link>
+            <Link key={u.id} href={localHref(lang, unitPath(u, lang))}>{unitName(u, lang)}</Link>
           ))}
         </nav>
         <LangSwitcher lang={lang} />

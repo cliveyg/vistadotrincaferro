@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { galleryHref, isLang, localHref, t, type Lang } from '@/i18n';
 import { MonthCalendar } from '@/components/MonthCalendar';
-import { getMonthCells, getUnitByPath, parseYm, currentYm, unitName, type Unit } from '@/lib/calendar';
+import { getMonthCells, getUnitByPath, parseYm, currentYm, unitName, unitPath, type Unit } from '@/lib/calendar';
 import { getGalleriesForUnit, galleryTitle } from '@/lib/galleries';
 import { getContent } from '@/lib/content';
 
@@ -15,7 +15,7 @@ type Search = Promise<{ m?: string }>;
 async function resolve(params: Params): Promise<{ lang: Lang; unit: Unit } | null> {
   const { lang, slug } = await params;
   if (!isLang(lang)) return null;
-  const unit = await getUnitByPath(slug.join('/'));
+  const unit = await getUnitByPath(slug.join('/'), lang);
   return unit ? { lang, unit } : null;
 }
 
@@ -23,12 +23,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const found = await resolve(params);
   if (!found) return { title: t('en').notFound };
   const { lang, unit } = found;
-  const path = unit.url_path;
   return {
     title: unitName(unit, lang),
     alternates: {
-      canonical: localHref(lang, path),
-      languages: { 'pt-BR': localHref('pt', path), 'en-GB': localHref('en', path) },
+      canonical: localHref(lang, unitPath(unit, lang)),
+      languages: {
+        'pt-BR': localHref('pt', unit.url_path),
+        'en-GB': localHref('en', unit.url_path_en),
+      },
     },
   };
 }
@@ -68,7 +70,7 @@ export default async function UnitPage({ params, searchParams }: { params: Param
         year={ym.year}
         month={ym.month}
         cells={cells}
-        hrefFor={(y, mo) => `${localHref(lang, unit.url_path)}?m=${y}-${String(mo).padStart(2, '0')}`}
+        hrefFor={(y, mo) => `${localHref(lang, unitPath(unit, lang))}?m=${y}-${String(mo).padStart(2, '0')}`}
       />
     </main>
   );

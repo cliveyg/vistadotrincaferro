@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { fmtMoney, galleryHref, localHref, t, type Lang } from '@/i18n';
 import { HeroSlideshow } from '@/components/HeroSlideshow';
 import { getGalleriesForUnit, galleryTitle } from '@/lib/galleries';
-import { listUnits, unitName } from '@/lib/calendar';
+import { listUnits, unitName, unitPath } from '@/lib/calendar';
 import { getContent } from '@/lib/content';
 
 export const dynamic = 'force-dynamic';
@@ -31,7 +31,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: Lan
   const texts = await Promise.all(units.map((u) => getContent(`unit-${u.id}`, lang, unitName(u, lang))));
   const textById = new Map(units.map((u, i) => [u.id, texts[i]]));
   const textOf = (id: number) => textById.get(id) ?? { headline: '', intro: '' };
-  const propertyHref = localHref(lang, property?.url_path ?? '');
+  const propertyHref = localHref(lang, property ? unitPath(property, lang) : '');
   // Placeholder photos until the gallery uploads replace them.
   const slides = [
     { src: '/placeholders/hero-sea.svg', alt: 'Vista do Trinca Ferro' },
@@ -55,7 +55,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: Lan
         <p>{content.intro}</p>
         <nav className="booking-bar" aria-label={d.availability}>
           {units.map((u) => (
-            <Link key={u.id} href={localHref(lang, u.url_path)} className="booking-chip">
+            <Link key={u.id} href={localHref(lang, unitPath(u, lang))} className="booking-chip">
               {unitName(u, lang)}
             </Link>
           ))}
@@ -93,7 +93,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: Lan
                 {u.base_price_cents != null && (
                   <p className="price">{d.from} {fmtMoney(u.base_price_cents, lang)} {d.perNight}</p>
                 )}
-                <Link className="text-link" href={localHref(lang, u.url_path)}>{d.stayCta}</Link>
+                <Link className="text-link" href={localHref(lang, unitPath(u, lang))}>{d.stayCta}</Link>
               </div>
             </article>
           ))}
