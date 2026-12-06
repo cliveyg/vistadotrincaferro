@@ -68,7 +68,7 @@ export async function LangSwitcher({ lang }: { lang: Lang }) {
     <details className="lang-menu">
       <summary>
         <span className="flag"><CurrentFlag /></span>
-        <span className="lang-label">{current.label}</span>
+        <span className="lang-label summary-label">{current.label}</span>
         <span className="chev" aria-hidden="true">▾</span>
       </summary>
       <ul>

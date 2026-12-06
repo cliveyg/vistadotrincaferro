@@ -103,9 +103,69 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 }
 
 /* Home page. Mobile first: single column, wider layouts from 720px and 1024px. */
-.site-header { position: sticky; top: 0; z-index: 10; }
-.site-header nav { overflow-x: auto; white-space: nowrap; scrollbar-width: none; max-width: 100%; }
+.site-header { position: sticky; top: 0; z-index: 10; flex-wrap: nowrap; justify-content: space-between; padding: 0.5rem 0.75rem; }
+.site-header .brand { white-space: nowrap; font-size: 0.9rem; }
+.header-right { display: flex; align-items: center; gap: 0.5rem; }
 .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Burger menu on phones: the links drop down as a panel. */
+.nav-menu { position: static; }
+.nav-menu summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nav-menu summary::-webkit-details-marker { display: none; }
+.burger { display: inline-flex; flex-direction: column; gap: 3px; }
+.burger i { display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--ink); }
+.nav-menu > nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  display: none;
+  flex-direction: column;
+  gap: 0;
+  padding: 0.25rem 0.75rem 0.75rem;
+  background: var(--accent);
+  box-shadow: 0 8px 16px rgba(36, 67, 74, 0.15);
+}
+.nav-menu[open] > nav { display: flex; }
+.nav-menu > nav a { padding: 0.6rem 0; border-bottom: 1px solid rgba(36, 67, 74, 0.15); }
+.nav-menu > nav a:last-child { border-bottom: 0; }
+
+/* Phones: language shows the flag only, so the header stays on one line. */
+@media (max-width: 719px) {
+  .lang-menu .summary-label { display: none; }
+  .lang-menu summary { padding: 0.25rem; }
+  .lang-menu .chev { display: none; }
+}
+
+@media (min-width: 720px) {
+  .site-header { padding: 0.75rem 1rem; flex-wrap: wrap; }
+  .nav-menu summary { display: none; }
+  .nav-menu { display: flex; align-items: center; }
+  .nav-menu > nav {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 0.9rem;
+  }
+  .nav-menu > nav a { border: 0; padding: 0; }
+}
 .logo-placeholder { border: 1px dashed var(--ink); padding: 0.25rem 0.6rem; border-radius: 0.375rem; color: var(--ink); }
 .lang-menu { position: relative; margin-left: auto; }
 .lang-menu summary {
