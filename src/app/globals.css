@@ -145,7 +145,6 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 /* Phones: language shows the flag only, so the header stays on one line. */
 @media (max-width: 719px) {
   .lang-menu .summary-label { display: none; }
-  .lang-menu summary { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
   .lang-menu .chev { display: none; }
 }
 
@@ -183,6 +182,9 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 }
 .lang-menu summary::-webkit-details-marker { display: none; }
 .lang-menu .chev { font-size: 0.8rem; }
+@media (max-width: 719px) {
+  .lang-menu summary { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+}
 .lang-menu ul {
   position: absolute;
   right: 0;
@@ -308,6 +310,27 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
   white-space: nowrap;
 }
 
+/* Availability search box, overlapping the bottom of the hero. */
+.search-box {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding: 0.75rem;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 1rem;
+  box-shadow: 0 8px 24px rgba(36, 67, 74, 0.2);
+}
+.search-field { display: flex; flex-direction: column; min-width: 0; }
+.search-field label { margin: 0; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+.search-field input, .search-field select { margin-top: 0.15rem; padding: 0.6rem; font-size: 0.95rem; min-height: 44px; }
+.search-btn { margin: 0; min-height: 48px; border-radius: 0.6rem; background: var(--brand); }
+
+.avail { color: #2e7d4f; font-weight: 700; margin: 0; }
+.unavail { color: #a13d2d; font-weight: 700; margin: 0; }
+
 .section { padding: 2rem 1.25rem 0; max-width: 72rem; margin: 0 auto; }
 .section h2 { font-size: 1.5rem; margin: 0 0 1rem; }
 .section h3 { margin: 0.25rem 0 0.5rem; font-size: 1.2rem; }
@@ -349,6 +372,8 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
 }
 
 @media (min-width: 720px) {
+  .search-box { grid-template-columns: 2fr 1.2fr 1.2fr 0.8fr auto; align-items: end; gap: 0.75rem; padding: 1rem; }
+  .search-btn { padding: 0 1.5rem; }
   .hero { padding: 5rem 2rem 2.5rem; min-height: 82vh; }
   .hero h1 { font-size: 3rem; }
   .booking-bar { flex-wrap: wrap; overflow: visible; }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { authenticator } from 'otplib';
 import { pool } from '@/lib/db';
-import { getMonthCells, getUnitByPath, isValidRange, setDaysOpen, setDaysPrice } from '@/lib/calendar';
+import { getMonthCells, getStayQuote, getUnitByPath, isValidRange, setDaysOpen, setDaysPrice } from '@/lib/calendar';
 import { getAllContent, getContent, saveContent } from '@/lib/content';
 import { newTotpSecret, verifyTotp } from '@/lib/totp';
 
@@ -83,6 +83,25 @@ describe('page content', () => {
     await saveContent('unit-1', 'en', 'intro', 'Custom intro');
     await saveContent('unit-1', 'en', 'intro', '   ');
     expect((await getAllContent('unit-1')).en.intro).toBe('');
+  });
+});
+
+describe('stay quote', () => {
+  it('a room is unavailable for nights the property is booked, and totals per-night prices', async () => {
+    const property = await unit('vistadotrincaferro');
+    const room = await unit('casa-tucano');
+    await pool.query(
+      "INSERT INTO bookings (unit_id, check_in, check_out) VALUES ($1, '2027-07-10', '2027-07-11')",
+      [property.id],
+    );
+    expect((await getStayQuote(room, '2027-07-09', '2027-07-11'))).toMatchObject({ available: false, nights: 2 });
+    expect((await getStayQuote(room, '2027-07-11', '2027-07-13'))).toMatchObject({ available: true, nights: 2, totalCents: 70000 });
+  });
+
+  it('uses a date override price in the total', async () => {
+    const room = await unit('casa-tucano');
+    await setDaysPrice(room.id, '2027-08-01', '2027-08-01', 50000);
+    expect((await getStayQuote(room, '2027-08-01', '2027-08-03'))).toMatchObject({ available: true, totalCents: 85000 });
   });
 });
 

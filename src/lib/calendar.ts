@@ -123,6 +123,45 @@ export function isValidRange(from: string, to: string): boolean {
   return spanDays <= 366;
 }
 
+export type StayQuote = { available: boolean; nights: number; totalCents: number | null };
+
+/** Availability and total price for nights from check-in up to, not including, check-out. Same blocking rules as the calendar. */
+export async function getStayQuote(unit: Unit, from: string, to: string): Promise<StayQuote> {
+  const { rows } = await pool.query(
+    `WITH rel AS (
+        SELECT id FROM units WHERE id = $1
+        UNION
+        SELECT v.id FROM units t JOIN units v
+          ON (t.kind = 'property' AND v.kind = 'room') OR (t.kind = 'room' AND v.kind = 'property')
+        WHERE t.id = $1
+      ),
+      nights AS (
+        SELECT generate_series($2::date, $3::date - 1, interval '1 day')::date AS day
+      )
+      SELECT
+        count(*)::int AS nights,
+        bool_or(
+          EXISTS (SELECT 1 FROM calendar_days cd
+                   WHERE cd.unit_id IN (SELECT id FROM rel) AND cd.day = n.day AND NOT cd.is_open)
+          OR EXISTS (SELECT 1 FROM bookings b
+                   WHERE b.unit_id IN (SELECT id FROM rel) AND b.status IN ('pending', 'confirmed')
+                     AND n.day >= b.check_in AND n.day < b.check_out)
+        ) AS blocked,
+        sum(COALESCE(
+          (SELECT cd.price_cents FROM calendar_days cd WHERE cd.unit_id = $1 AND cd.day = n.day),
+          $4::integer
+        )) AS total_cents
+      FROM nights n`,
+    [unit.id, from, to, unit.base_price_cents],
+  );
+  const r = rows[0];
+  return {
+    available: !r.blocked,
+    nights: r.nights,
+    totalCents: r.total_cents == null ? null : Number(r.total_cents),
+  };
+}
+
 export async function setDaysOpen(unitId: number, from: string, to: string, open: boolean) {
   await pool.query(
     `INSERT INTO calendar_days (unit_id, day, is_open)

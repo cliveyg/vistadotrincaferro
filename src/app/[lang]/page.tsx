@@ -3,10 +3,34 @@ import Link from 'next/link';
 import { fmtMoney, galleryHref, localHref, t, type Lang } from '@/i18n';
 import { HeroSlideshow } from '@/components/HeroSlideshow';
 import { getGalleriesForUnit, galleryTitle } from '@/lib/galleries';
-import { listUnits, unitName, unitPath } from '@/lib/calendar';
+import { listUnits, unitName, unitPath, getStayQuote, isValidRange, type Unit, type StayQuote } from '@/lib/calendar';
 import { getContent } from '@/lib/content';
+import { BookingSearch } from '@/components/BookingSearch';
 
 export const dynamic = 'force-dynamic';
+
+type SearchResults = {
+  from: string;
+  to: string;
+  invalid: boolean;
+  rows: { unit: Unit; quote: StayQuote }[];
+};
+
+// Runs the availability search from the query string. Returns null when no search was made.
+async function runSearch(
+  units: Unit[],
+  sp: { unit?: string; from?: string; to?: string },
+): Promise<SearchResults | null> {
+  if (!sp.from && !sp.to) return null;
+  const from = sp.from ?? '';
+  const to = sp.to ?? '';
+  const valid = isValidRange(from, to) && from < to;
+  if (!valid) return { from, to, invalid: true, rows: [] };
+  const chosen = units.filter((u) => !sp.unit || String(u.id) === sp.unit);
+  const rows = await Promise.all(chosen.map(async (unit) => ({ unit, quote: await getStayQuote(unit, from, to) })));
+  return { from, to, invalid: false, rows };
+}
+
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: Lang }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -20,10 +44,18 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Lan
   };
 }
 
-export default async function HomePage({ params }: { params: Promise<{ lang: Lang }> }) {
+export default async function HomePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ lang: Lang }>;
+  searchParams: Promise<{ unit?: string; from?: string; to?: string; guests?: string }>;
+}) {
   const { lang } = await params;
+  const sp = await searchParams;
   const d = t(lang);
   const units = await listUnits();
+  const searchResults = await runSearch(units, sp);
   const content = await getContent('home', lang);
   const property = units.find((u) => u.kind === 'property');
   const rooms = units.filter((u) => u.kind === 'room');
@@ -53,14 +85,40 @@ export default async function HomePage({ params }: { params: Promise<{ lang: Lan
       <HeroSlideshow slides={slides}>
         <h1>{content.headline}</h1>
         <p>{content.intro}</p>
-        <nav className="booking-bar" aria-label={d.availability}>
-          {units.map((u) => (
-            <Link key={u.id} href={localHref(lang, unitPath(u, lang))} className="booking-chip">
-              {unitName(u, lang)}
-            </Link>
-          ))}
-        </nav>
+        <BookingSearch
+          lang={lang}
+          units={units.map((u) => ({ id: u.id, label: unitName(u, lang) }))}
+          values={{ unit: sp.unit, from: sp.from, to: sp.to, guests: sp.guests }}
+        />
       </HeroSlideshow>
+
+      {searchResults && (
+        <section className="section">
+          <h2>{d.searchResults} {searchResults.from} → {searchResults.to}</h2>
+          {searchResults.invalid && <p className="error" role="alert">{d.searchInvalid}</p>}
+          <div className="stay-grid">
+            {searchResults.rows.map((r) => (
+              <article key={r.unit.id} className="stay-card">
+                <div className="stay-body">
+                  <h3>{unitName(r.unit, lang)}</h3>
+                  <p className={r.quote.available ? 'avail' : 'unavail'}>
+                    {r.quote.available ? d.available : d.unavailable}
+                  </p>
+                  {r.quote.available && (
+                    <p className="price">
+                      {r.quote.totalCents != null ? (
+                        <>{d.searchTotal}: {fmtMoney(r.quote.totalCents, lang)} · {r.quote.nights} {r.quote.nights === 1 ? d.searchNight : d.searchNights}</>
+                      ) : d.searchNoPrice}
+                    </p>
+                  )}
+                  <Link className="text-link" href={localHref(lang, unitPath(r.unit, lang))}>{d.stayCta}</Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
 
       {property && (
         <section className="section">
