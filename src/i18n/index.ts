@@ -196,5 +196,5 @@ const dictionaries = {
 export type Dict = Record<keyof (typeof dictionaries)['pt'], string>;
 
 export function t(lang: Lang): Dict {
-  return dictionaries[lang];
+  return dictionaries[lang] ?? dictionaries.pt;
 }
