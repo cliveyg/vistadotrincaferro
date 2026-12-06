@@ -1,10 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-// Portuguese is the default and lives at the root, so /chales/beija-flor is served from /pt/chales/beija-flor internally.
-// English lives under /en. Admin is English-only and is not rewritten.
+// Portuguese is the default and sits at the root (/chales/beija-flor).
+// English, French and Spanish sit under /en, /fr and /es. Admin is English-only.
+const PREFIXED = /^\/(en|fr|es)(?=\/|$)/;
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const headers = new Headers(req.headers);
+  headers.set('x-pathname', pathname);
 
   if (pathname === '/pt' || pathname.startsWith('/pt/')) {
     const url = req.nextUrl.clone();
@@ -12,13 +15,18 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
-  if (pathname === '/en' || pathname.startsWith('/en/') || pathname.startsWith('/admin')) {
+  const prefixed = PREFIXED.exec(pathname);
+  if (prefixed) {
+    headers.set('x-lang', prefixed[1]);
+    return NextResponse.next({ request: { headers } });
+  }
+
+  if (pathname.startsWith('/admin')) {
     headers.set('x-lang', 'en');
     return NextResponse.next({ request: { headers } });
   }
 
   headers.set('x-lang', 'pt');
-  headers.set('x-pathname', pathname);
   const url = req.nextUrl.clone();
   url.pathname = pathname === '/' ? '/pt' : `/pt${pathname}`;
   return NextResponse.rewrite(url, { request: { headers } });

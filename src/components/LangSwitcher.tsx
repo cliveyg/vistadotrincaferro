@@ -1,6 +1,7 @@
-import { headers } from 'next/headers';
 import type { Lang } from '@/i18n';
+import { galleryHref } from '@/i18n';
 import { alternatePath } from '@/lib/routes';
+import { headers } from 'next/headers';
 
 // Round flag icons drawn as simple inline SVG (no external images).
 function FlagBr() {
@@ -27,15 +28,39 @@ function FlagUk() {
   );
 }
 
+function FlagFr() {
+  return (
+    <svg viewBox="0 0 3 2" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <rect width="1" height="2" fill="#0055a4" />
+      <rect x="1" width="1" height="2" fill="#fff" />
+      <rect x="2" width="1" height="2" fill="#ef4135" />
+    </svg>
+  );
+}
+
+function FlagEs() {
+  return (
+    <svg viewBox="0 0 3 2" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <rect width="3" height="2" fill="#c60b1e" />
+      <rect y="0.5" width="3" height="1" fill="#ffc400" />
+    </svg>
+  );
+}
+
+const OPTIONS: { code: Lang; label: string; Flag: () => React.JSX.Element; hrefLang: string }[] = [
+  { code: 'pt', label: 'Português, BR', Flag: FlagBr, hrefLang: 'pt-BR' },
+  { code: 'en', label: 'English, UK', Flag: FlagUk, hrefLang: 'en-GB' },
+  { code: 'fr', label: 'Français, FR', Flag: FlagFr, hrefLang: 'fr-FR' },
+  { code: 'es', label: 'Español, ES', Flag: FlagEs, hrefLang: 'es-ES' },
+];
+
 // Server-rendered <details> dropdown: works without client JavaScript.
 export async function LangSwitcher({ lang }: { lang: Lang }) {
   // Set by src/middleware.ts to the path the visitor requested, e.g. /en/chalets/beija-flor.
   const requested = (await headers()).get('x-pathname') ?? '/';
-
-  const options = [
-    { code: 'pt' as const, label: 'Português, BR', href: await alternatePath(requested, 'pt'), Flag: FlagBr },
-    { code: 'en' as const, label: 'English, UK', href: await alternatePath(requested, 'en'), Flag: FlagUk },
-  ];
+  const options = await Promise.all(
+    OPTIONS.map(async (o) => ({ ...o, href: await alternatePath(requested, o.code) })),
+  );
   const current = options.find((o) => o.code === lang)!;
   const CurrentFlag = current.Flag;
 
@@ -49,11 +74,7 @@ export async function LangSwitcher({ lang }: { lang: Lang }) {
       <ul>
         {options.map((o) => (
           <li key={o.code}>
-            <a
-              href={o.href}
-              hrefLang={o.code === 'pt' ? 'pt-BR' : 'en-GB'}
-              aria-current={o.code === lang ? 'true' : undefined}
-            >
+            <a href={o.href} hrefLang={o.hrefLang} aria-current={o.code === lang ? 'true' : undefined}>
               <span className="flag"><o.Flag /></span>
               <span className="lang-label">{o.label}</span>
             </a>

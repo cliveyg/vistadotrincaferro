@@ -15,5 +15,8 @@ describe('language-specific unit URLs', () => {
     expect(await alternatePath('/en/toucan-house', 'pt')).toBe('/casa-tucano');
     expect(await alternatePath('/galeria/beija-flor', 'en')).toBe('/en/gallery/beija-flor');
     expect(await alternatePath('/en', 'pt')).toBe('/');
+    expect(await alternatePath('/chales/beija-flor', 'fr')).toBe('/fr/chalets/beija-flor');
+    expect(await alternatePath('/fr/maison-toucan', 'es')).toBe('/es/casa-tucan');
+    expect(await alternatePath('/es/galeria/beija-flor', 'fr')).toBe('/fr/galerie/beija-flor');
   });
 });

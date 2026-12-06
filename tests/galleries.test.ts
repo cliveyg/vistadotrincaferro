@@ -29,8 +29,8 @@ const photo = (n: number) => insertPhoto({ src: `/test-${n}.jpg`, alt_pt: `Foto 
 describe('galleries and photos', () => {
   it('one photo can sit in several galleries and shows in each', async () => {
     const shared = await photo(1);
-    const a = await saveGallery({ slug: 'test-a', unit_id: null, title_pt: 'A', title_en: 'A' });
-    const b = await saveGallery({ slug: 'test-b', unit_id: null, title_pt: 'B', title_en: 'B' });
+    const a = await saveGallery({ slug: 'test-a', unit_id: null, title_pt: 'A', title_en: 'A', title_fr: 'A', title_es: 'A' });
+    const b = await saveGallery({ slug: 'test-b', unit_id: null, title_pt: 'B', title_en: 'B', title_fr: 'B', title_es: 'B' });
     await addPhotoToGalleries(shared, [a, b]);
     expect(await getGalleryPhotoIds(a)).toEqual([shared]);
     expect(await getGalleryPhotoIds(b)).toEqual([shared]);
@@ -38,7 +38,7 @@ describe('galleries and photos', () => {
 
   it('setGalleryPhotos replaces membership and keeps the given order', async () => {
     const [p1, p2, p3] = [await photo(1), await photo(2), await photo(3)];
-    const g = await saveGallery({ slug: 'test-order', unit_id: null, title_pt: 'G', title_en: 'G' });
+    const g = await saveGallery({ slug: 'test-order', unit_id: null, title_pt: 'G', title_en: 'G', title_fr: 'G', title_es: 'G' });
     await setGalleryPhotos(g, [p3, p1, p3]);
     expect(await getGalleryPhotoIds(g)).toEqual(expect.arrayContaining([p1, p3]));
     expect(await getGalleryPhotoIds(g)).not.toContain(p2);
@@ -51,7 +51,7 @@ describe('galleries and photos', () => {
 
   it('deleting a photo removes it from every gallery', async () => {
     const p = await photo(4);
-    const g = await saveGallery({ slug: 'test-del', unit_id: null, title_pt: 'G', title_en: 'G' });
+    const g = await saveGallery({ slug: 'test-del', unit_id: null, title_pt: 'G', title_en: 'G', title_fr: 'G', title_es: 'G' });
     await addPhotoToGalleries(p, [g]);
     expect(await deletePhoto(p)).toBe('/test-4.jpg');
     expect(await getGalleryPhotoIds(g)).toEqual([]);

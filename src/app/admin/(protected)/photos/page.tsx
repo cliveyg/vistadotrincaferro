@@ -31,6 +31,10 @@ export default async function AdminPhotos({ searchParams }: { searchParams: Prom
         <input id="alt_pt" name="alt_pt" type="text" maxLength={300} required />
         <label htmlFor="alt_en">Description (English)</label>
         <input id="alt_en" name="alt_en" type="text" maxLength={300} required />
+        <label htmlFor="alt_fr">Description (Français)</label>
+        <input id="alt_fr" name="alt_fr" type="text" maxLength={300} />
+        <label htmlFor="alt_es">Description (Español)</label>
+        <input id="alt_es" name="alt_es" type="text" maxLength={300} />
         <label htmlFor="attribution">Credit or licence (optional)</label>
         <input id="attribution" name="attribution" type="text" maxLength={300} />
         <fieldset>

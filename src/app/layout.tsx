@@ -23,7 +23,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Set by src/middleware.ts from the URL prefix.
-  const lang = (await headers()).get('x-lang') === 'en' ? 'en-GB' : 'pt-BR';
+  const lang = { pt: 'pt-BR', en: 'en-GB', fr: 'fr-FR', es: 'es-ES' }[(await headers()).get('x-lang') ?? 'pt'] ?? 'pt-BR';
   return (
     <html lang={lang}>
       <body>{children}</body>

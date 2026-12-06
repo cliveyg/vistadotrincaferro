@@ -47,6 +47,10 @@ export default async function AdminGalleryEdit({
         <input id="title_pt" name="title_pt" type="text" maxLength={200} required defaultValue={gallery.title_pt} />
         <label htmlFor="title_en">Title (English)</label>
         <input id="title_en" name="title_en" type="text" maxLength={200} required defaultValue={gallery.title_en} />
+        <label htmlFor="title_fr">Title (Français)</label>
+        <input id="title_fr" name="title_fr" type="text" maxLength={200} required defaultValue={gallery.title_fr} />
+        <label htmlFor="title_es">Title (Español)</label>
+        <input id="title_es" name="title_es" type="text" maxLength={200} required defaultValue={gallery.title_es} />
         <label htmlFor="unit_id">Shown on</label>
         <select id="unit_id" name="unit_id" defaultValue={gallery.unit_id ?? ''}>
           <option value="">Shared (grounds)</option>

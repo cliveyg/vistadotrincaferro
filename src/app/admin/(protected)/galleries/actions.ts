@@ -16,20 +16,29 @@ export async function saveGalleryAction(formData: FormData) {
   const slug = String(formData.get('slug') ?? '').trim().toLowerCase();
   const titlePt = String(formData.get('title_pt') ?? '').trim();
   const titleEn = String(formData.get('title_en') ?? '').trim();
+  const titleFr = String(formData.get('title_fr') ?? '').trim();
+  const titleEs = String(formData.get('title_es') ?? '').trim();
   const unitRaw = String(formData.get('unit_id') ?? '');
   const unitId = unitRaw ? Number(unitRaw) : null;
 
   const valid =
     SLUG_RE.test(slug) &&
-    titlePt.length > 0 && titlePt.length <= 200 &&
-    titleEn.length > 0 && titleEn.length <= 200 &&
+    [titlePt, titleEn, titleFr, titleEs].every((x) => x.length > 0 && x.length <= 200) &&
     (unitId === null || Number.isInteger(unitId)) &&
     (id === undefined || Number.isInteger(id));
   if (!valid) redirect(`${back}?msg=invalid`);
 
   let savedId: number;
   try {
-    savedId = await saveGallery({ id, slug, unit_id: unitId, title_pt: titlePt, title_en: titleEn });
+    savedId = await saveGallery({
+      id,
+      slug,
+      unit_id: unitId,
+      title_pt: titlePt,
+      title_en: titleEn,
+      title_fr: titleFr,
+      title_es: titleEs,
+    });
   } catch (err) {
     // 23505 = unique violation, i.e. the slug is already used by another gallery.
     if ((err as { code?: string }).code === '23505') redirect(`${back}?msg=slug-taken`);

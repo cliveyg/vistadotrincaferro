@@ -1,5 +1,5 @@
 import { pool } from './db';
-import { t, type Lang } from '@/i18n';
+import { LANGS, t, type Lang } from '@/i18n';
 
 export type Field = 'headline' | 'intro';
 export type Scope = 'home' | `unit-${number}`;
@@ -35,7 +35,9 @@ export async function getAllContent(scope: Scope): Promise<Record<Lang, Content>
     'SELECT field, lang, value FROM page_content WHERE scope = $1',
     [scope],
   );
-  const out: Record<Lang, Content> = { pt: { headline: '', intro: '' }, en: { headline: '', intro: '' } };
+  const out = Object.fromEntries(
+    LANGS.map((l) => [l, { headline: '', intro: '' }]),
+  ) as Record<Lang, Content>;
   for (const r of rows) out[r.lang][r.field] = r.value;
   return out;
 }

@@ -27,11 +27,22 @@ export async function uploadPhotoAction(formData: FormData) {
 
   const altPt = String(formData.get('alt_pt') ?? '').trim();
   const altEn = String(formData.get('alt_en') ?? '').trim();
-  if (!altPt || !altEn || altPt.length > 300 || altEn.length > 300) redirect('/admin/photos?msg=alt-required');
+  const altFr = String(formData.get('alt_fr') ?? '').trim();
+  const altEs = String(formData.get('alt_es') ?? '').trim();
+  if (!altPt || !altEn || altPt.length > 300 || altEn.length > 300 || altFr.length > 300 || altEs.length > 300) {
+    redirect('/admin/photos?msg=alt-required');
+  }
 
   const src = await writeUpload(buf, type);
   const credit = String(formData.get('attribution') ?? '').trim().slice(0, 300) || null;
-  const id = await insertPhoto({ src, alt_pt: altPt, alt_en: altEn, attribution: credit });
+  const id = await insertPhoto({
+    src,
+    alt_pt: altPt,
+    alt_en: altEn,
+    alt_fr: altFr,
+    alt_es: altEs,
+    attribution: credit,
+  });
   await addPhotoToGalleries(id, formData.getAll('galleryId').map(Number).filter(Number.isInteger));
 
   revalidatePath('/', 'layout');

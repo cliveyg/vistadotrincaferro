@@ -10,6 +10,8 @@ export type Gallery = {
   unit_id: number | null;
   title_pt: string;
   title_en: string;
+  title_fr: string;
+  title_es: string;
 };
 
 export type Photo = {
@@ -17,6 +19,8 @@ export type Photo = {
   src: string;
   alt_pt: string;
   alt_en: string;
+  alt_fr: string;
+  alt_es: string;
   width: number | null;
   height: number | null;
   licence: string | null;
@@ -30,12 +34,13 @@ export const MEDIA_NAME_RE = /^[a-f0-9]{32}\.(jpg|png|webp)$/;
 
 export const defaultUploadDir = () => process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads');
 
-export const galleryTitle = (g: Pick<Gallery, 'title_pt' | 'title_en'>, lang: Lang) =>
-  lang === 'en' ? g.title_en : g.title_pt;
-export const photoAlt = (p: Pick<Photo, 'alt_pt' | 'alt_en'>, lang: Lang) => (lang === 'en' ? p.alt_en : p.alt_pt);
+export const galleryTitle = (g: Gallery, lang: Lang) => g[`title_${lang}`];
 
-const GALLERY_COLS = 'id, slug, unit_id, title_pt, title_en';
-const PHOTO_COLS = 'id, src, alt_pt, alt_en, width, height, licence, attribution, source_url';
+// Falls back to English when a description has not been written in the visitor's language.
+export const photoAlt = (p: Photo, lang: Lang) => p[`alt_${lang}`] || p.alt_en;
+
+const GALLERY_COLS = 'id, slug, unit_id, title_pt, title_en, title_fr, title_es';
+const PHOTO_COLS = 'id, src, alt_pt, alt_en, alt_fr, alt_es, width, height, licence, attribution, source_url';
 
 export async function listGalleries(): Promise<Gallery[]> {
   const { rows } = await pool.query<Gallery>(`SELECT ${GALLERY_COLS} FROM galleries ORDER BY sort_order, id`);
@@ -91,17 +96,22 @@ export async function saveGallery(input: {
   unit_id: number | null;
   title_pt: string;
   title_en: string;
+  title_fr: string;
+  title_es: string;
 }): Promise<number> {
+  const values = [input.slug, input.unit_id, input.title_pt, input.title_en, input.title_fr, input.title_es];
   if (input.id) {
     const { rows } = await pool.query<{ id: number }>(
-      `UPDATE galleries SET slug = $1, unit_id = $2, title_pt = $3, title_en = $4 WHERE id = $5 RETURNING id`,
-      [input.slug, input.unit_id, input.title_pt, input.title_en, input.id],
+      `UPDATE galleries SET slug = $1, unit_id = $2, title_pt = $3, title_en = $4, title_fr = $5, title_es = $6
+       WHERE id = $7 RETURNING id`,
+      [...values, input.id],
     );
     return rows[0].id;
   }
   const { rows } = await pool.query<{ id: number }>(
-    `INSERT INTO galleries (slug, unit_id, title_pt, title_en) VALUES ($1, $2, $3, $4) RETURNING id`,
-    [input.slug, input.unit_id, input.title_pt, input.title_en],
+    `INSERT INTO galleries (slug, unit_id, title_pt, title_en, title_fr, title_es)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    values,
   );
   return rows[0].id;
 }
@@ -137,14 +147,16 @@ export async function insertPhoto(p: {
   src: string;
   alt_pt: string;
   alt_en: string;
+  alt_fr?: string;
+  alt_es?: string;
   licence?: string | null;
   attribution?: string | null;
   source_url?: string | null;
 }): Promise<number> {
   const { rows } = await pool.query<{ id: number }>(
-    `INSERT INTO photos (src, alt_pt, alt_en, licence, attribution, source_url)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [p.src, p.alt_pt, p.alt_en, p.licence ?? null, p.attribution ?? null, p.source_url ?? null],
+    `INSERT INTO photos (src, alt_pt, alt_en, alt_fr, alt_es, licence, attribution, source_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    [p.src, p.alt_pt, p.alt_en, p.alt_fr ?? '', p.alt_es ?? '', p.licence ?? null, p.attribution ?? null, p.source_url ?? null],
   );
   return rows[0].id;
 }
