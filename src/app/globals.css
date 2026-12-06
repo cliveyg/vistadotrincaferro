@@ -145,7 +145,7 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 /* Phones: language shows the flag only, so the header stays on one line. */
 @media (max-width: 719px) {
   .lang-menu .summary-label { display: none; }
-  .lang-menu summary { padding: 0.25rem; }
+  .lang-menu summary { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
   .lang-menu .chev { display: none; }
 }
 
@@ -209,9 +209,11 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 .lang-menu li a:hover, .lang-menu li a:focus-visible { background: var(--paper); }
 .lang-menu li a[aria-current='true'] { font-weight: 700; }
 .lang-menu .flag {
-  display: inline-block;
-  width: 2rem;
-  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
   border-radius: 50%;
   overflow: hidden;
   flex: 0 0 auto;

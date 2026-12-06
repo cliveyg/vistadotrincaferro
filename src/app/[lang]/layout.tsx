@@ -23,9 +23,8 @@ export default async function LangLayout({
         <div className="header-right">
           <LangSwitcher lang={lang} />
           <details className="nav-menu">
-            <summary>
+            <summary aria-label={d.menu}>
               <span className="burger" aria-hidden="true"><i /><i /><i /></span>
-              <span className="menu-label">{d.menu}</span>
             </summary>
             <nav aria-label="Main">
               {units.map((u) => (
