@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
+import '@fontsource/manrope/latin-300.css';
 import '@fontsource/manrope/latin-400.css';
-import '@fontsource/manrope/latin-700.css';
 // import '@fontsource/varela-round/latin-400.css'; // previous font, kept for reference
 import './globals.css';
 
