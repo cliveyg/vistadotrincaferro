@@ -141,6 +141,8 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 .nav-menu[open] > nav { display: flex; }
 .nav-menu > nav a { padding: 0.6rem 0; border-bottom: 1px solid rgba(36, 67, 74, 0.15); }
 .nav-menu > nav a:last-child { border-bottom: 0; }
+.nav-menu > nav a.menu-login { margin-top: 0.4rem; font-weight: 700; border-top: 1px solid rgba(36, 67, 74, 0.25); padding-top: 0.8rem; }
+.staff-link { color: var(--ink); font-size: 0.9rem; font-weight: 700; text-decoration: none; display: none; }
 
 /* Phones: language shows the flag only, so the header stays on one line. */
 @media (max-width: 719px) {
@@ -163,6 +165,8 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
     box-shadow: none;
     font-size: 0.9rem;
   }
+  .nav-menu > nav > a.menu-login { display: none; }
+  .staff-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.5rem; }
   .nav-menu > nav a { border: 0; padding: 0; }
 }
 .logo-placeholder { border: 1px dashed var(--ink); padding: 0.25rem 0.6rem; border-radius: 0.375rem; color: var(--ink); }

@@ -22,6 +22,7 @@ export default async function LangLayout({
         <Link href={localHref(lang)} className="brand logo-placeholder" aria-label="Logo here">Logo here</Link>
         <div className="header-right">
           <LangSwitcher lang={lang} />
+          <Link href="/admin/login" className="staff-link">{d.staffLogin}</Link>
           <details className="nav-menu">
             <summary aria-label={d.menu}>
               <span className="burger" aria-hidden="true"><i /><i /><i /></span>
@@ -30,6 +31,7 @@ export default async function LangLayout({
               {units.map((u) => (
                 <Link key={u.id} href={localHref(lang, unitPath(u, lang))}>{unitName(u, lang)}</Link>
               ))}
+              <Link href="/admin/login" className="menu-login">{d.staffLogin}</Link>
             </nav>
           </details>
         </div>
