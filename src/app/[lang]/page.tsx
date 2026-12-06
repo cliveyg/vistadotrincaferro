@@ -73,7 +73,7 @@ export default async function HomePage({
     { src: '/placeholders/hero-beach.svg', alt: 'Vista do Trinca Ferro' },
   ];
   const slides = slideshowPhotos.length
-    ? slideshowPhotos.map((p) => ({ src: p.src, alt: photoAlt(p, lang) }))
+    ? slideshowPhotos.map((p) => ({ src: p.src, mobileSrc: p.src_mobile ?? undefined, alt: photoAlt(p, lang) }))
     : placeholderSlides;
   const jsonLd = {
     '@context': 'https://schema.org',

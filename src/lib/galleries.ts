@@ -17,6 +17,8 @@ export type Gallery = {
 export type Photo = {
   id: number;
   src: string;
+  /** Phone-sized copy (about 1080px). Null for photos uploaded before variants existed. */
+  src_mobile: string | null;
   alt_pt: string;
   alt_en: string;
   alt_fr: string;
@@ -30,7 +32,7 @@ export type Photo = {
 
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
-export const MEDIA_NAME_RE = /^[a-f0-9]{32}\.(jpg|png|webp)$/;
+export const MEDIA_NAME_RE = /^[a-f0-9]{32}(-m)?\.(jpg|png|webp)$/;
 
 export const SLIDESHOW_SLUG = 'slideshow';
 
@@ -42,7 +44,7 @@ export const galleryTitle = (g: Gallery, lang: Lang) => g[`title_${lang}`];
 export const photoAlt = (p: Photo, lang: Lang) => p[`alt_${lang}`] || p.alt_en;
 
 const GALLERY_COLS = 'id, slug, unit_id, title_pt, title_en, title_fr, title_es';
-const PHOTO_COLS = 'id, src, alt_pt, alt_en, alt_fr, alt_es, width, height, licence, attribution, source_url';
+const PHOTO_COLS = 'id, src, src_mobile, alt_pt, alt_en, alt_fr, alt_es, width, height, licence, attribution, source_url';
 
 export async function listGalleries(): Promise<Gallery[]> {
   const { rows } = await pool.query<Gallery>(`SELECT ${GALLERY_COLS} FROM galleries ORDER BY sort_order, id`);
@@ -169,6 +171,7 @@ export async function setGalleryPhotos(galleryId: number, photoIds: number[]) {
 
 export async function insertPhoto(p: {
   src: string;
+  src_mobile?: string | null;
   alt_pt: string;
   alt_en: string;
   alt_fr?: string;
@@ -178,9 +181,9 @@ export async function insertPhoto(p: {
   source_url?: string | null;
 }): Promise<number> {
   const { rows } = await pool.query<{ id: number }>(
-    `INSERT INTO photos (src, alt_pt, alt_en, alt_fr, alt_es, licence, attribution, source_url)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-    [p.src, p.alt_pt, p.alt_en, p.alt_fr ?? '', p.alt_es ?? '', p.licence ?? null, p.attribution ?? null, p.source_url ?? null],
+    `INSERT INTO photos (src, src_mobile, alt_pt, alt_en, alt_fr, alt_es, licence, attribution, source_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+    [p.src, p.src_mobile ?? null, p.alt_pt, p.alt_en, p.alt_fr ?? '', p.alt_es ?? '', p.licence ?? null, p.attribution ?? null, p.source_url ?? null],
   );
   return rows[0].id;
 }
@@ -195,10 +198,14 @@ export async function addPhotoToGalleries(photoId: number, galleryIds: number[])
   );
 }
 
-/** Deletes the photo row (removing it from every gallery) and returns its src for file cleanup. */
-export async function deletePhoto(id: number): Promise<string | null> {
-  const { rows } = await pool.query<{ src: string }>('DELETE FROM photos WHERE id = $1 RETURNING src', [id]);
-  return rows[0]?.src ?? null;
+/** Deletes the photo row (removing it from every gallery) and returns its files for cleanup. */
+export async function deletePhoto(id: number): Promise<string[]> {
+  const { rows } = await pool.query<{ src: string; src_mobile: string | null }>(
+    'DELETE FROM photos WHERE id = $1 RETURNING src, src_mobile',
+    [id],
+  );
+  const r = rows[0];
+  return r ? [r.src, r.src_mobile].filter((x): x is string => !!x) : [];
 }
 
 export type ImageType = { ext: 'jpg' | 'png' | 'webp'; mime: string };
@@ -229,4 +236,26 @@ export async function removeUpload(src: string, dir = defaultUploadDir()) {
   const name = src.slice('/media/'.length);
   if (!MEDIA_NAME_RE.test(name)) return;
   await fs.rm(path.join(dir, name), { force: true });
+}
+
+/**
+ * Stores a full-size copy (max 2400px) and a phone-sized copy (max 1080px), both JPEG and
+ * rotated to match the EXIF orientation (iPhone photos are stored sideways otherwise).
+ */
+export async function writeUploadVariants(buf: Buffer, dir = defaultUploadDir()): Promise<{ src: string; src_mobile: string }> {
+  const sharp = (await import('sharp')).default;
+  const make = (width: number, quality: number) =>
+    sharp(buf, { limitInputPixels: 80_000_000 })
+      .rotate()
+      .resize({ width, height: width, fit: 'inside', withoutEnlargement: true })
+      .flatten({ background: '#ffffff' })
+      .jpeg({ quality, mozjpeg: true })
+      .toBuffer();
+  const [full, mobile] = await Promise.all([make(2400, 85), make(1080, 80)]);
+
+  await fs.mkdir(dir, { recursive: true });
+  const base = crypto.randomBytes(16).toString('hex');
+  await fs.writeFile(path.join(dir, `${base}.jpg`), full, { flag: 'wx' });
+  await fs.writeFile(path.join(dir, `${base}-m.jpg`), mobile, { flag: 'wx' });
+  return { src: `/media/${base}.jpg`, src_mobile: `/media/${base}-m.jpg` };
 }

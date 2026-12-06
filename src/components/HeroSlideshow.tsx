@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 
-export type Slide = { src?: string; alt: string };
+export type Slide = { src?: string; mobileSrc?: string; alt: string };
 
 const INTERVAL_MS = 5000;
 const SWIPE_PX = 40;
@@ -18,6 +18,14 @@ export function HeroSlideshow({
   const [index, setIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
   const count = slides.length;
+
+  // Fetch the next photo before it is shown, so it is ready when the fade starts.
+  useEffect(() => {
+    if (count < 2) return;
+    const next = slides[(index + 1) % count];
+    const url = (window.matchMedia('(max-width: 719px)').matches ? next.mobileSrc : undefined) ?? next.src;
+    if (url) new Image().src = url;
+  }, [index, count, slides]);
 
   // Each photo starts a fresh 5s timer, so the cycle restarts itself and loops back to the first photo.
   useEffect(() => {
@@ -55,8 +63,11 @@ export function HeroSlideshow({
             <div className={`slide-img${s.src ? '' : ` placeholder-${i % 3}`}`}>
               {s.src && (
                 <>
-                  <img className="slide-blur" src={s.src} alt="" aria-hidden="true" decoding="async" />
-                  <img className="slide-photo" src={s.src} alt={s.alt} decoding="async" />
+                  <img className="slide-blur" src={s.mobileSrc ?? s.src} alt="" aria-hidden="true" decoding="async" />
+                  <picture>
+                    {s.mobileSrc && <source media="(max-width: 719px)" srcSet={s.mobileSrc} />}
+                    <img className="slide-photo" src={s.src} alt={s.alt} decoding="async" />
+                  </picture>
                 </>
               )}
             </div>

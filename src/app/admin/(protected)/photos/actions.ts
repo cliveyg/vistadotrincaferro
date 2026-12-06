@@ -11,7 +11,7 @@ import {
   detectImageType,
   insertPhoto,
   removeUpload,
-  writeUpload,
+  writeUploadVariants,
 } from '@/lib/galleries';
 
 // Server actions are public endpoints, so the staff session is checked in each one.
@@ -34,10 +34,11 @@ export async function uploadPhotoAction(formData: FormData) {
     redirect('/admin/photos?msg=alt-required');
   }
 
-  const src = await writeUpload(buf, type);
+  const { src, src_mobile } = await writeUploadVariants(buf);
   const credit = String(formData.get('attribution') ?? '').trim().slice(0, 300) || null;
   const id = await insertPhoto({
     src,
+    src_mobile,
     alt_pt: altPt,
     alt_en: altEn,
     alt_fr: altFr,
@@ -58,8 +59,7 @@ export async function deletePhotoAction(formData: FormData) {
   // A photo in any gallery cannot be deleted. Remove it from the galleries first.
   if ((await countPhotoGalleries(id)) > 0) redirect('/admin/photos?msg=in-use');
 
-  const src = await deletePhoto(id);
-  if (src) await removeUpload(src);
+  for (const file of await deletePhoto(id)) await removeUpload(file);
   revalidatePath('/', 'layout');
   redirect('/admin/photos?msg=deleted');
 }
