@@ -292,8 +292,9 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
   transition: opacity 1s ease-in-out;
 }
 .slide.active { opacity: 1; }
-/* The active photo zooms from 1.00 to 1.15 over the 5s it is shown. A keyframe animation restarts
-   each time the slide becomes active, so it loops reliably on every browser. */
+/* A photo rests at its zoomed size (1.15) while it fades out, so it never snaps back when it leaves.
+   The active photo animates from 1.00 to 1.15 over the 5s it is shown, and restarts each time it appears. */
+.slide-img { transform: scale(1.15); }
 .slide.active .slide-img {
   animation: slide-zoom 5s linear forwards;
 }
@@ -302,7 +303,7 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
   to { transform: scale(1.15); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .slide.active .slide-img { animation: none; }
+  .slide-img, .slide.active .slide-img { animation: none; transform: none; }
 }
 
 .slide-img {
