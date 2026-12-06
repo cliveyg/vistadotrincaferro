@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { fmtMoney, galleryHref, localHref, t, type Lang } from '@/i18n';
 import { HeroSlideshow } from '@/components/HeroSlideshow';
-import { getGalleriesForUnit, galleryTitle } from '@/lib/galleries';
+import { SLIDESHOW_SLUG, getGalleriesForUnit, getGalleryBySlug, getGalleryPhotos, galleryTitle, photoAlt } from '@/lib/galleries';
 import { listUnits, unitName, unitPath, getStayQuote, isValidRange, type Unit, type StayQuote } from '@/lib/calendar';
 import { getContent } from '@/lib/content';
 import { BookingSearch } from '@/components/BookingSearch';
@@ -59,17 +59,22 @@ export default async function HomePage({
   const content = await getContent('home', lang);
   const property = units.find((u) => u.kind === 'property');
   const rooms = units.filter((u) => u.kind === 'room');
-  const groundsGalleries = await getGalleriesForUnit(null);
+  const groundsGalleries = (await getGalleriesForUnit(null)).filter((g) => g.slug !== SLIDESHOW_SLUG);
+  const slideshow = await getGalleryBySlug(SLIDESHOW_SLUG);
+  const slideshowPhotos = slideshow ? await getGalleryPhotos(slideshow.id) : [];
   const texts = await Promise.all(units.map((u) => getContent(`unit-${u.id}`, lang, unitName(u, lang))));
   const textById = new Map(units.map((u, i) => [u.id, texts[i]]));
   const textOf = (id: number) => textById.get(id) ?? { headline: '', intro: '' };
   const propertyHref = localHref(lang, property ? unitPath(property, lang) : '');
-  // Placeholder photos until the gallery uploads replace them.
-  const slides = [
+  // Slides come from the 'slideshow' gallery (managed in admin). Placeholders show only while it is empty.
+  const placeholderSlides = [
     { src: '/placeholders/hero-sea.svg', alt: 'Vista do Trinca Ferro' },
     { src: '/placeholders/hero-hills.svg', alt: 'Vista do Trinca Ferro' },
     { src: '/placeholders/hero-beach.svg', alt: 'Vista do Trinca Ferro' },
   ];
+  const slides = slideshowPhotos.length
+    ? slideshowPhotos.map((p) => ({ src: p.src, alt: photoAlt(p, lang) }))
+    : placeholderSlides;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'LodgingBusiness',

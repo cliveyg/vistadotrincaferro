@@ -32,6 +32,8 @@ export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 export const MEDIA_NAME_RE = /^[a-f0-9]{32}\.(jpg|png|webp)$/;
 
+export const SLIDESHOW_SLUG = 'slideshow';
+
 export const defaultUploadDir = () => process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads');
 
 export const galleryTitle = (g: Gallery, lang: Lang) => g[`title_${lang}`];
