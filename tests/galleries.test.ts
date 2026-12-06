@@ -116,15 +116,14 @@ describe('gallery ordering and removal', () => {
 });
 
 describe('upload variants', () => {
-  it('stores a full copy and a phone copy, with the phone copy at most 1080px wide', async () => {
+  it('keeps the desktop file unchanged and stores a phone copy at most 1080px wide', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'vista-variants-'));
     const input = await sharp({ create: { width: 4320, height: 3240, channels: 3, background: '#3f7d5c' } }).jpeg().toBuffer();
-    const { src, src_mobile } = await writeUploadVariants(input, dir);
+    const { src, src_mobile } = await writeUploadVariants(input, { ext: 'jpg', mime: 'image/jpeg' }, dir);
     expect(src_mobile).toMatch(/^\/media\/[a-f0-9]{32}-m\.jpg$/);
     expect(src.replace(/\.jpg$/, '-m.jpg')).toBe(src_mobile);
-    const full = await sharp(path.join(dir, src.slice(7))).metadata();
+    expect(await fs.readFile(path.join(dir, src.slice(7)))).toEqual(input);
     const mobile = await sharp(path.join(dir, src_mobile.slice(7))).metadata();
-    expect(full.width).toBe(2400);
     expect(mobile.width).toBe(1080);
     await fs.rm(dir, { recursive: true, force: true });
   });
@@ -132,7 +131,7 @@ describe('upload variants', () => {
   it('removes both copies when a photo is deleted', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'vista-variants-'));
     const input = await sharp({ create: { width: 200, height: 100, channels: 3, background: '#fff' } }).jpeg().toBuffer();
-    const { src, src_mobile } = await writeUploadVariants(input, dir);
+    const { src, src_mobile } = await writeUploadVariants(input, { ext: 'jpg', mime: 'image/jpeg' }, dir);
     const id = await insertPhoto({ src, src_mobile, alt_pt: 'a', alt_en: 'a' });
     const files = await deletePhoto(id);
     expect(files).toEqual([src, src_mobile]);

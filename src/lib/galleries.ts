@@ -239,23 +239,25 @@ export async function removeUpload(src: string, dir = defaultUploadDir()) {
 }
 
 /**
- * Stores a full-size copy (max 2400px) and a phone-sized copy (max 1080px), both JPEG and
- * rotated to match the EXIF orientation (iPhone photos are stored sideways otherwise).
+ * Stores the upload unchanged for desktop, and a phone-sized JPEG (max 1080px, rotated to match
+ * EXIF orientation) for small screens.
  */
-export async function writeUploadVariants(buf: Buffer, dir = defaultUploadDir()): Promise<{ src: string; src_mobile: string }> {
+export async function writeUploadVariants(
+  buf: Buffer,
+  type: ImageType,
+  dir = defaultUploadDir(),
+): Promise<{ src: string; src_mobile: string }> {
   const sharp = (await import('sharp')).default;
-  const make = (width: number, quality: number) =>
-    sharp(buf, { limitInputPixels: 80_000_000 })
-      .rotate()
-      .resize({ width, height: width, fit: 'inside', withoutEnlargement: true })
-      .flatten({ background: '#ffffff' })
-      .jpeg({ quality, mozjpeg: true })
-      .toBuffer();
-  const [full, mobile] = await Promise.all([make(2400, 85), make(1080, 80)]);
+  const mobile = await sharp(buf, { limitInputPixels: 80_000_000 })
+    .rotate()
+    .resize({ width: 1080, height: 1080, fit: 'inside', withoutEnlargement: true })
+    .flatten({ background: '#ffffff' })
+    .jpeg({ quality: 80, mozjpeg: true })
+    .toBuffer();
 
   await fs.mkdir(dir, { recursive: true });
   const base = crypto.randomBytes(16).toString('hex');
-  await fs.writeFile(path.join(dir, `${base}.jpg`), full, { flag: 'wx' });
+  await fs.writeFile(path.join(dir, `${base}.${type.ext}`), buf, { flag: 'wx' });
   await fs.writeFile(path.join(dir, `${base}-m.jpg`), mobile, { flag: 'wx' });
-  return { src: `/media/${base}.jpg`, src_mobile: `/media/${base}-m.jpg` };
+  return { src: `/media/${base}.${type.ext}`, src_mobile: `/media/${base}-m.jpg` };
 }

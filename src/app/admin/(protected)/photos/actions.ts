@@ -34,7 +34,7 @@ export async function uploadPhotoAction(formData: FormData) {
     redirect('/admin/photos?msg=alt-required');
   }
 
-  const { src, src_mobile } = await writeUploadVariants(buf);
+  const { src, src_mobile } = await writeUploadVariants(buf, type);
   const credit = String(formData.get('attribution') ?? '').trim().slice(0, 300) || null;
   const id = await insertPhoto({
     src,
