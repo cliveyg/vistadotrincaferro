@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { authenticator } from 'otplib';
+import { generateSync } from 'otplib';
 import { pool } from '@/lib/db';
 import { getMonthCells, getStayQuote, getUnitByPath, isValidRange, setDaysOpen, setDaysPrice } from '@/lib/calendar';
 import { getAllContent, getContent, saveContent } from '@/lib/content';
@@ -108,7 +108,7 @@ describe('stay quote', () => {
 describe('staff TOTP', () => {
   it('accepts the current code and rejects a malformed one', () => {
     const secret = newTotpSecret();
-    expect(verifyTotp(secret, authenticator.generate(secret))).toBe(true);
+    expect(verifyTotp(secret, generateSync({ strategy: 'totp', secret }))).toBe(true);
     expect(verifyTotp(secret, 'abcdef')).toBe(false);
   });
 });
