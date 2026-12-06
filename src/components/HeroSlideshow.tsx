@@ -16,16 +16,15 @@ export function HeroSlideshow({
   children: ReactNode;
 }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const count = slides.length;
 
-  // Autoplay runs for everyone. Reduced motion only turns off the zoom (see CSS).
+  // Each photo starts a fresh 5s timer, so the cycle restarts itself and loops back to the first photo.
   useEffect(() => {
-    if (paused || count < 2) return;
-    const id = window.setInterval(() => setIndex((i) => (i + 1) % count), INTERVAL_MS);
-    return () => window.clearInterval(id);
-  }, [paused, count]);
+    if (count < 2) return;
+    const id = window.setTimeout(() => setIndex((i) => (i + 1) % count), INTERVAL_MS);
+    return () => window.clearTimeout(id);
+  }, [index, count]);
 
   const onTouchEnd = (e: TouchEvent<HTMLElement>) => {
     if (touchStartX.current === null) return;
@@ -40,9 +39,6 @@ export function HeroSlideshow({
     <section
       className="hero"
       aria-roledescription="carousel"
-      // Pause only for a real mouse. Touch devices fire hover events on tap, which would stop autoplay.
-      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setPaused(true); }}
-      onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPaused(false); }}
       onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
       onTouchEnd={onTouchEnd}
     >
