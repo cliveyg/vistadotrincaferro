@@ -52,12 +52,14 @@ export function HeroSlideshow({
             aria-label={`${i + 1} / ${count}`}
             aria-hidden={i !== index}
           >
-            <div
-              className={`slide-img${s.src ? '' : ` placeholder-${i % 3}`}`}
-              style={s.src ? { '--src': `url(${s.src})` } as React.CSSProperties : undefined}
-              role="img"
-              aria-label={s.alt}
-            />
+            <div className={`slide-img${s.src ? '' : ` placeholder-${i % 3}`}`}>
+              {s.src && (
+                <>
+                  <img className="slide-blur" src={s.src} alt="" aria-hidden="true" decoding="async" />
+                  <img className="slide-photo" src={s.src} alt={s.alt} decoding="async" />
+                </>
+              )}
+            </div>
           </div>
         ))}
       </div>

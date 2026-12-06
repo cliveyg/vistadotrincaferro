@@ -294,7 +294,7 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
 .slide.active { opacity: 1; }
 /* A photo rests at its zoomed size (1.15) while it fades out, so it never snaps back when it leaves.
    The active photo animates from 1.00 to 1.15 over the 5s it is shown, and restarts each time it appears. */
-.slide-img { transform: scale(1.15); }
+.slide-img { transform: scale(1.15); will-change: transform; }
 .slide.active .slide-img {
   animation: slide-zoom 5s linear forwards;
 }
@@ -306,38 +306,16 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
   .slide-img, .slide.active .slide-img { animation: none; transform: none; }
 }
 
-.slide-img {
-  width: 100%;
-  height: 100%;
-  position: relative;
-  isolation: isolate;
-  background-image: var(--src, none);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-/* Phones: show the whole photo, with a blurred copy of it behind so there are no hard edges.
-   The blur is a ::before layer and the sharp photo sits on ::after above it. */
+.slide-img { position: absolute; inset: 0; overflow: hidden; }
+.slide-img img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.slide-photo { object-fit: cover; object-position: center; }
+/* Blurred copy only shows on phones, where the sharp photo is fitted whole. */
+.slide-blur { display: none; object-fit: cover; filter: blur(24px) brightness(0.75); transform: scale(1.1); }
 @media (max-width: 719px) {
-  .slide-img { background-image: none; }
-  .slide-img::before,
-  .slide-img::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: var(--src, none);
-    background-repeat: no-repeat;
-    background-position: center;
-  }
-  .slide-img::before {
-    inset: -10%;
-    background-size: cover;
-    filter: blur(24px) brightness(0.75);
-  }
-  .slide-img::after {
-    background-size: contain;
-  }
+  .slide-blur { display: block; }
+  .slide-photo { object-fit: contain; }
 }
+
 .placeholder-0 { background: linear-gradient(160deg, #fbe7a1 0%, #f6d774 55%, #a9d6b8 100%); }
 .placeholder-1 { background: linear-gradient(160deg, #a9d6b8 0%, #8fb9d6 60%, #5b8aa3 100%); }
 .placeholder-2 { background: linear-gradient(160deg, #8fb9d6 0%, #fbe7a1 60%, #f6d774 100%); }
