@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
-import '@fontsource/varela-round/latin-400.css';
+import '@fontsource/manrope/latin-400.css';
+import '@fontsource/manrope/latin-700.css';
+// import '@fontsource/varela-round/latin-400.css'; // previous font, kept for reference
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -16,7 +18,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#8a4a2b',
+  themeColor: '#f6d774',
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

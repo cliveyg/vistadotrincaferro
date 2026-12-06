@@ -18,7 +18,7 @@ export default async function LangLayout({
   return (
     <>
       <header className="site-header">
-        <Link href={localHref(lang)} className="brand">vistadotrincaferro</Link>
+        <Link href={localHref(lang)} className="brand logo-placeholder" aria-label="Logo here">Logo here</Link>
         <nav aria-label="Main">
           {units.map((u) => (
             <Link key={u.id} href={localHref(lang, u.url_path)}>{unitName(u, lang)}</Link>
@@ -29,7 +29,7 @@ export default async function LangLayout({
         </Link>
       </header>
       {children}
-      <footer className="site-footer muted">vistadotrincaferro</footer>
+      <footer className="site-footer">Vista do Trinca Ferro</footer>
     </>
   );
 }

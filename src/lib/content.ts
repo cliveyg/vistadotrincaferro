@@ -13,7 +13,7 @@ export const MAX_FIELD_LENGTH = 2000;
 /** Defaults used until an admin saves text for a scope. */
 export function defaultContent(scope: Scope, lang: Lang, unitName?: string): Content {
   if (scope === 'home') {
-    return { headline: 'vistadotrincaferro', intro: t(lang).tagline };
+    return { headline: 'Vista do Trinca Ferro', intro: t(lang).tagline };
   }
   return { headline: unitName ?? '', intro: '' };
 }

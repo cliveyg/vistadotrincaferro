@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ lang: Lang }> }): Promise<Metadata> {
   const { lang } = await params;
   return {
-    title: 'vistadotrincaferro',
+    title: 'Vista do Trinca Ferro',
     description: t(lang).tagline,
     alternates: {
       canonical: localHref(lang),
@@ -35,7 +35,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: Lan
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'LodgingBusiness',
-    name: 'vistadotrincaferro',
+    name: 'Vista do Trinca Ferro',
     url: 'https://vistadotrincaferro.com',
     description: content.intro,
   };

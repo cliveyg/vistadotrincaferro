@@ -72,11 +72,11 @@ describe('calendar availability', () => {
 
 describe('page content', () => {
   it('falls back to defaults, then returns saved text per language', async () => {
-    expect((await getContent('home', 'en')).headline).toBe('vistadotrincaferro');
+    expect((await getContent('home', 'en')).headline).toBe('Vista do Trinca Ferro');
 
     await saveContent('home', 'en', 'headline', '  Welcome  ');
     expect((await getContent('home', 'en')).headline).toBe('Welcome');
-    expect((await getContent('home', 'pt')).headline).toBe('vistadotrincaferro');
+    expect((await getContent('home', 'pt')).headline).toBe('Vista do Trinca Ferro');
   });
 
   it('an empty value removes the override', async () => {
