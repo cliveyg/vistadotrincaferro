@@ -30,8 +30,12 @@ export default async function HomePage({ params }: { params: Promise<{ lang: Lan
   const textById = new Map(units.map((u, i) => [u.id, texts[i]]));
   const textOf = (id: number) => textById.get(id) ?? { headline: '', intro: '' };
   const propertyHref = localHref(lang, property?.url_path ?? '');
-  // Placeholder slides until real photos are uploaded through the gallery admin.
-  const slides = units.map((u) => ({ alt: unitName(u, lang) }));
+  // Placeholder photos until the gallery uploads replace them.
+  const slides = [
+    { src: '/placeholders/hero-sea.svg', alt: 'Vista do Trinca Ferro' },
+    { src: '/placeholders/hero-hills.svg', alt: 'Vista do Trinca Ferro' },
+    { src: '/placeholders/hero-beach.svg', alt: 'Vista do Trinca Ferro' },
+  ];
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'LodgingBusiness',
@@ -60,7 +64,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: Lan
         <section className="section">
           <h2>{d.aboutTitle}</h2>
           <div className="split">
-            <div className="photo photo-wide" aria-hidden="true" />
+            <div className="photo photo-wide" role="img" aria-label={textOf(property.id).headline} style={{ backgroundImage: 'url(/placeholders/property.svg)' }} />
             <div>
               <h3>{textOf(property.id).headline}</h3>
               <p>{textOf(property.id).intro}</p>
@@ -73,9 +77,14 @@ export default async function HomePage({ params }: { params: Promise<{ lang: Lan
       <section className="section">
         <h2>{d.accommodation}</h2>
         <div className="stay-grid">
-          {rooms.map((u) => (
+          {rooms.map((u, i) => (
             <article key={u.id} className="stay-card">
-              <div className="photo" aria-hidden="true" />
+              <div
+                className="photo"
+                role="img"
+                aria-label={unitName(u, lang)}
+                style={{ backgroundImage: `url(/placeholders/room-${(i % 3) + 1}.svg)` }}
+              />
               <div className="stay-body">
                 <h3>{unitName(u, lang)}</h3>
                 {textOf(u.id).intro && <p className="muted">{textOf(u.id).intro}</p>}

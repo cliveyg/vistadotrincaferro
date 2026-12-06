@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <rect width="1600" height="1000" fill="#8fb9d6"/>
+  <rect y="0" width="1600" height="450" fill="#bfe0ee"/>
+  <rect y="450" width="1600" height="200" fill="#5b8aa3"/>
+  <rect y="650" width="1600" height="350" fill="#fbe7a1"/>
+  <circle cx="300" cy="260" r="90" fill="#f6d774"/>
+  <text x="800" y="960" font-family="Manrope, sans-serif" font-size="44" text-anchor="middle" fill="#24434a">Placeholder photo</text>
+</svg>
