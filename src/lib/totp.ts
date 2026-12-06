@@ -1,7 +1,7 @@
 import { authenticator } from 'otplib';
 
 // Authy (and any RFC 6238 app) uses SHA-1, 6 digits, 30 second steps: the otplib defaults.
-export const ISSUER = 'Vista di Trincaferro';
+export const ISSUER = 'Vista do Trinca Ferro';
 
 export function newTotpSecret() {
   return authenticator.generateSecret();

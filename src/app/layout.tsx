@@ -6,10 +6,10 @@ import './globals.css';
 export const metadata: Metadata = {
   metadataBase: new URL('https://vistadotrincaferro.com'),
   title: {
-    default: 'Vista di Trincaferro | Guesthouse',
-    template: '%s | Vista di Trincaferro',
+    default: 'Vista do Trinca Ferro | Guesthouse',
+    template: '%s | Vista do Trinca Ferro',
   },
-  description: 'Vista di Trincaferro, a small guesthouse. Rooms, grounds, availability and booking.',
+  description: 'Vista do Trinca Ferro, a small guesthouse. Rooms, grounds, availability and booking.',
   robots: { index: true, follow: true },
 };
 
