@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 're
 
 export type Slide = { src?: string; alt: string };
 
-const INTERVAL_MS = 6000;
+const INTERVAL_MS = 5000;
 const SWIPE_PX = 40;
 
 // Without `src`, a slide shows a warm gradient placeholder until real photos are uploaded.
@@ -20,8 +20,9 @@ export function HeroSlideshow({
   const touchStartX = useRef<number | null>(null);
   const count = slides.length;
 
+  // Autoplay runs for everyone. Reduced motion only turns off the zoom (see CSS).
   useEffect(() => {
-    if (paused || count < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (paused || count < 2) return;
     const id = window.setInterval(() => setIndex((i) => (i + 1) % count), INTERVAL_MS);
     return () => window.clearInterval(id);
   }, [paused, count]);
@@ -39,8 +40,9 @@ export function HeroSlideshow({
     <section
       className="hero"
       aria-roledescription="carousel"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      // Pause only for a real mouse. Touch devices fire hover events on tap, which would stop autoplay.
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setPaused(true); }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPaused(false); }}
       onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
       onTouchEnd={onTouchEnd}
     >

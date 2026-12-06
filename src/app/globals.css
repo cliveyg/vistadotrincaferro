@@ -289,9 +289,19 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 1.2s ease-in-out;
+  transform: scale(1);
+  /* Fade and zoom back out over 1s when leaving. */
+  transition: opacity 1s ease-in-out, transform 1s ease-out;
 }
-.slide.active { opacity: 1; }
+/* Fade in over 1s, then zoom slowly over the 5s the photo is showing. */
+.slide.active {
+  opacity: 1;
+  transform: scale(1.08);
+  transition: opacity 1s ease-in-out, transform 5s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide, .slide.active { transform: none; transition: opacity 1s ease-in-out; }
+}
 
 .slide-img {
   width: 100%;
