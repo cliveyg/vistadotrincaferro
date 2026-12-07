@@ -12,7 +12,7 @@ services:
       # Bound to localhost only. Host nginx proxies the public site to this port.
       - "127.0.0.1:3010:3000"
     volumes:
-      - ./uploads:/app/uploads
+      - uploads:/app/uploads
 
   db:
     image: postgres:16-alpine
@@ -35,3 +35,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:

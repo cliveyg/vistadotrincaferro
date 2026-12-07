@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isLang, localHref, t } from '@/i18n';
-import { listUnits, unitName } from '@/lib/calendar';
+import { getStaffSession } from '@/lib/auth';
+import { listUnits, unitName, unitPath } from '@/lib/calendar';
+import { LangSwitcher } from '@/components/LangSwitcher';
 
 export default async function LangLayout({
   children,
@@ -12,24 +14,34 @@ export default async function LangLayout({
 }) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
-  const d = t(lang);
   const units = await listUnits();
+  const d = t(lang);
+  const staff = await getStaffSession();
+  const staffHref = staff ? '/admin' : '/admin/login';
+  const staffLabel = staff ? d.adminLink : d.staffLogin;
 
   return (
     <>
       <header className="site-header">
-        <Link href={localHref(lang)} className="brand">vistadotrincaferro</Link>
-        <nav aria-label="Main">
-          {units.map((u) => (
-            <Link key={u.id} href={localHref(lang, u.url_path)}>{unitName(u, lang)}</Link>
-          ))}
-        </nav>
-        <Link href={localHref(lang === 'pt' ? 'en' : 'pt')} hrefLang={lang === 'pt' ? 'en-GB' : 'pt-BR'} className="lang-switch">
-          {d.switchLang}
-        </Link>
+        <Link href={localHref(lang)} className="brand logo-placeholder" aria-label="Logo here">Logo here</Link>
+        <div className="header-right">
+          <LangSwitcher lang={lang} />
+          <Link href={staffHref} className="staff-link">{staffLabel}</Link>
+          <details className="nav-menu">
+            <summary aria-label={d.menu}>
+              <span className="burger" aria-hidden="true"><i /><i /><i /></span>
+            </summary>
+            <nav aria-label="Main">
+              {units.map((u) => (
+                <Link key={u.id} href={localHref(lang, unitPath(u, lang))}>{unitName(u, lang)}</Link>
+              ))}
+              <Link href={staffHref} className="menu-login">{staffLabel}</Link>
+            </nav>
+          </details>
+        </div>
       </header>
       {children}
-      <footer className="site-footer muted">vistadotrincaferro</footer>
+      <footer className="site-footer">Vista do Trinca Ferro</footer>
     </>
   );
 }

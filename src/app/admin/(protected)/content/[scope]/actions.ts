@@ -5,7 +5,7 @@ import { requireStaff } from '@/lib/auth';
 import { MAX_FIELD_LENGTH, isScope, saveContent, type Field } from '@/lib/content';
 
 const FIELDS: Field[] = ['headline', 'intro'];
-const LANGS = ['pt', 'en'] as const;
+const LANGS = ['pt', 'en', 'fr', 'es'] as const;
 
 // Server actions are public endpoints, so the staff session is checked here too.
 export async function saveContentAction(formData: FormData) {

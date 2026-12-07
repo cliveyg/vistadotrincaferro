@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <rect width="1600" height="1000" fill="#a9d6b8"/>
+  <path d="M0 380 Q300 180 620 340 T1200 300 T1600 260 V1000 H0Z" fill="#3f7d5c"/>
+  <path d="M0 520 Q350 360 700 500 T1600 460 V1000 H0Z" fill="#6aa584"/>
+  <path d="M0 700 Q500 600 900 690 T1600 650 V1000 H0Z" fill="#f6d774"/>
+  <text x="800" y="960" font-family="Manrope, sans-serif" font-size="44" text-anchor="middle" fill="#24434a">Placeholder photo</text>
+</svg>

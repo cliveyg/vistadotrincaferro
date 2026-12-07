@@ -4,25 +4,53 @@ import type { Lang } from '@/i18n';
 export type Unit = {
   id: number;
   url_path: string;
+  url_path_en: string;
+  url_path_fr: string;
+  url_path_es: string;
   kind: 'property' | 'room';
   name_pt: string;
   name_en: string;
+  name_fr: string;
+  name_es: string;
   base_price_cents: number | null;
 };
 
 export type DayCell = { day: string; available: boolean; priceCents: number | null };
 
-const UNIT_COLS = 'id, url_path, kind, name_pt, name_en, base_price_cents';
+const UNIT_COLS =
+  'id, url_path, url_path_en, url_path_fr, url_path_es, kind, name_pt, name_en, name_fr, name_es, base_price_cents';
+const PATH_COLUMN: Record<Lang, string> = {
+  pt: 'url_path',
+  en: 'url_path_en',
+  fr: 'url_path_fr',
+  es: 'url_path_es',
+};
 
-export const unitName = (u: Unit, lang: Lang) => (lang === 'en' ? u.name_en : u.name_pt);
+export const unitName = (u: Unit, lang: Lang) => u[`name_${lang}`];
+
+/** Path (no leading slash) for a unit in the given language, e.g. chales/beija-flor or chalets/beija-flor. */
+export const unitPath = (u: Unit, lang: Lang) => u[PATH_COLUMN[lang] as 'url_path'];
 
 export async function listUnits(): Promise<Unit[]> {
   const { rows } = await pool.query<Unit>(`SELECT ${UNIT_COLS} FROM units ORDER BY sort_order, id`);
   return rows;
 }
 
-export async function getUnitByPath(path: string): Promise<Unit | null> {
-  const { rows } = await pool.query<Unit>(`SELECT ${UNIT_COLS} FROM units WHERE url_path = $1`, [path]);
+/** Looks a unit up by the path for one language, so /en/chales/... does not match. */
+export async function getUnitByPath(path: string, lang: Lang = 'pt'): Promise<Unit | null> {
+  const { rows } = await pool.query<Unit>(
+    `SELECT ${UNIT_COLS} FROM units WHERE ${PATH_COLUMN[lang]} = $1`,
+    [path],
+  );
+  return rows[0] ?? null;
+}
+
+/** Finds a unit by a path in any language. Used to map a page to its equivalent in another language. */
+export async function findUnitByAnyPath(path: string): Promise<Unit | null> {
+  const { rows } = await pool.query<Unit>(
+    `SELECT ${UNIT_COLS} FROM units WHERE url_path = $1 OR url_path_en = $1 OR url_path_fr = $1 OR url_path_es = $1 LIMIT 1`,
+    [path],
+  );
   return rows[0] ?? null;
 }
 
@@ -95,6 +123,45 @@ export function isValidRange(from: string, to: string): boolean {
   return spanDays <= 366;
 }
 
+export type StayQuote = { available: boolean; nights: number; totalCents: number | null };
+
+/** Availability and total price for nights from check-in up to, not including, check-out. Same blocking rules as the calendar. */
+export async function getStayQuote(unit: Unit, from: string, to: string): Promise<StayQuote> {
+  const { rows } = await pool.query(
+    `WITH rel AS (
+        SELECT id FROM units WHERE id = $1
+        UNION
+        SELECT v.id FROM units t JOIN units v
+          ON (t.kind = 'property' AND v.kind = 'room') OR (t.kind = 'room' AND v.kind = 'property')
+        WHERE t.id = $1
+      ),
+      nights AS (
+        SELECT generate_series($2::date, $3::date - 1, interval '1 day')::date AS day
+      )
+      SELECT
+        count(*)::int AS nights,
+        bool_or(
+          EXISTS (SELECT 1 FROM calendar_days cd
+                   WHERE cd.unit_id IN (SELECT id FROM rel) AND cd.day = n.day AND NOT cd.is_open)
+          OR EXISTS (SELECT 1 FROM bookings b
+                   WHERE b.unit_id IN (SELECT id FROM rel) AND b.status IN ('pending', 'confirmed')
+                     AND n.day >= b.check_in AND n.day < b.check_out)
+        ) AS blocked,
+        sum(COALESCE(
+          (SELECT cd.price_cents FROM calendar_days cd WHERE cd.unit_id = $1 AND cd.day = n.day),
+          $4::integer
+        )) AS total_cents
+      FROM nights n`,
+    [unit.id, from, to, unit.base_price_cents],
+  );
+  const r = rows[0];
+  return {
+    available: !r.blocked,
+    nights: r.nights,
+    totalCents: r.total_cents == null ? null : Number(r.total_cents),
+  };
+}
+
 export async function setDaysOpen(unitId: number, from: string, to: string, open: boolean) {
   await pool.query(
     `INSERT INTO calendar_days (unit_id, day, is_open)
@@ -110,5 +177,25 @@ export async function setDaysPrice(unitId: number, from: string, to: string, pri
      SELECT $1, d::date, $4 FROM generate_series($2::date, $3::date, interval '1 day') d
      ON CONFLICT (unit_id, day) DO UPDATE SET price_cents = EXCLUDED.price_cents`,
     [unitId, from, to, priceCents],
+  );
+}
+
+export type CalendarRow = { unitId: number; day: string; open: boolean; priceCents: number | null };
+
+/** Upserts many day rows in one statement. Used by the CSV import. */
+export async function upsertCalendarRows(rows: CalendarRow[]) {
+  if (rows.length === 0) return;
+  await pool.query(
+    `INSERT INTO calendar_days (unit_id, day, is_open, price_cents)
+     SELECT * FROM unnest($1::int[], $2::date[], $3::bool[], $4::int[])
+     ON CONFLICT (unit_id, day) DO UPDATE
+       SET is_open = EXCLUDED.is_open,
+           price_cents = COALESCE(EXCLUDED.price_cents, calendar_days.price_cents)`,
+    [
+      rows.map((r) => r.unitId),
+      rows.map((r) => r.day),
+      rows.map((r) => r.open),
+      rows.map((r) => r.priceCents),
+    ],
   );
 }

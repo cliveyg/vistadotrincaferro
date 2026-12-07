@@ -8,6 +8,7 @@ export default async function AdminCalendarIndex() {
   return (
     <>
       <h1>Calendars</h1>
+      <p><Link href="/admin/calendar/import">Import prices from CSV</Link></p>
       {units.map((u) => (
         <Link key={u.id} href={`/admin/calendar/${u.id}`} className="card unit-card">
           <strong>{unitName(u, 'en')}</strong>

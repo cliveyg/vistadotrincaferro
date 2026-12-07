@@ -39,9 +39,9 @@ export default async function AdminContentEditor({
 
       <form action={saveContentAction}>
         <input type="hidden" name="scope" value={scope} />
-        {(['pt', 'en'] as const).map((lang) => (
+        {(['pt', 'en', 'fr', 'es'] as const).map((lang) => (
           <fieldset key={lang} className="card">
-            <legend><strong>{lang === 'pt' ? 'Português (Brazil)' : 'English'}</strong></legend>
+            <legend><strong>{{ pt: 'Português (Brazil)', en: 'English', fr: 'Français', es: 'Español' }[lang]}</strong></legend>
             {(['headline', 'intro'] as const).map((field) => {
               const id = `${field}_${lang}`;
               const common = { id, name: id, defaultValue: content[lang][field] };

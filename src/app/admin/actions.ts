@@ -40,7 +40,7 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
 
 export async function logoutAction() {
   await clearSession();
-  redirect('/admin/login');
+  redirect('/');
 }
 
 /**
