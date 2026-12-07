@@ -179,3 +179,23 @@ export async function setDaysPrice(unitId: number, from: string, to: string, pri
     [unitId, from, to, priceCents],
   );
 }
+
+export type CalendarRow = { unitId: number; day: string; open: boolean; priceCents: number | null };
+
+/** Upserts many day rows in one statement. Used by the CSV import. */
+export async function upsertCalendarRows(rows: CalendarRow[]) {
+  if (rows.length === 0) return;
+  await pool.query(
+    `INSERT INTO calendar_days (unit_id, day, is_open, price_cents)
+     SELECT * FROM unnest($1::int[], $2::date[], $3::bool[], $4::int[])
+     ON CONFLICT (unit_id, day) DO UPDATE
+       SET is_open = EXCLUDED.is_open,
+           price_cents = COALESCE(EXCLUDED.price_cents, calendar_days.price_cents)`,
+    [
+      rows.map((r) => r.unitId),
+      rows.map((r) => r.day),
+      rows.map((r) => r.open),
+      rows.map((r) => r.priceCents),
+    ],
+  );
+}
