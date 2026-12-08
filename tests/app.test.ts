@@ -109,7 +109,7 @@ describe('stay quote', () => {
     const room = await unit('casa-tucano');
     await pool.query("UPDATE units SET base_price_cents = NULL WHERE id = $1", [room.id]);
     await setDaysPrice(room.id, '2027-08-01', '2027-08-01', 50000);
-    expect((await getStayQuote(room, '2027-08-01', '2027-08-03'))).toMatchObject({ available: true, totalCents: null });
+    expect((await getStayQuote(await unit('casa-tucano'), '2027-08-01', '2027-08-03'))).toMatchObject({ available: true, totalCents: null });
   });
 });
 
@@ -146,7 +146,7 @@ describe('online booking', () => {
     const room = await unit('casa-tucano');
     expect(await holdStay(room, '2020-01-01', '2020-01-03', guest)).toEqual({ ok: false, reason: 'invalid-dates' });
     await pool.query("UPDATE units SET base_price_cents = NULL WHERE id = $1", [room.id]);
-    expect(await holdStay(room, '2027-10-01', '2027-10-02', guest)).toEqual({ ok: false, reason: 'no-price' });
+    expect(await holdStay(await unit('casa-tucano'), '2027-10-01', '2027-10-02', guest)).toEqual({ ok: false, reason: 'no-price' });
   });
 
   it('an expired pending hold no longer blocks dates', async () => {
