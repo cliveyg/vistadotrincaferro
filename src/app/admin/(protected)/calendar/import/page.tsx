@@ -44,7 +44,7 @@ export default async function CalendarImport({
         <ul className="small">
           <li><strong>unit</strong>: room number or name (see below). Blank price keeps the current price.</li>
           <li><strong>date</strong>: DD/MM/YYYY</li>
-          <li><strong>price</strong>: reais, e.g. 450 or 450,50</li>
+          <li><strong>price</strong>: whole reais from 300 to 10000, e.g. 450. Blank keeps the current price.</li>
           <li><strong>open</strong>: 1 to open, 0 to close</li>
         </ul>
         <p className="small">Units:</p>
