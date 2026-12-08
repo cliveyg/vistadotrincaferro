@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { pool } from '@/lib/db';
 import { getMonthCells, getUnitByPath, upsertCalendarRows } from '@/lib/calendar';
 import { parseCalendarCsv, priceToCents } from '@/lib/calendarCsv';
+import { fmtMoney } from '@/i18n';
 
 beforeEach(async () => {
   await pool.query('TRUNCATE bookings, calendar_days, page_content, staff_invites, staff_users RESTART IDENTITY CASCADE');
@@ -27,11 +28,24 @@ describe('calendar CSV parsing', () => {
     expect(errors.map((e) => e.line)).toEqual([2, 3, 4]);
   });
 
-  it('accepts a comma decimal price and blank price', () => {
-    expect(priceToCents('450,50')).toBe(45050);
+  it('rejects decimal, comma-decimal, and out-of-range prices', () => {
+    const { rows, errors } = parseCalendarCsv('unit,date,price,open\n2,23/12/2026,450.50,1\n2,23/12/2026,450,50,1\n2,23/12/2026,299,1\n2,23/12/2026,10001,1\n2,23/12/2026,300,1\n2,23/12/2026,10000,1\n');
+    expect(errors.map((e) => e.line)).toEqual([2, 3, 4, 5]);
+    expect(rows.map((r) => r.line)).toEqual([6, 7]);
+  });
+
+  it('stores whole reais as cents and accepts a blank price', () => {
+    expect(priceToCents('450')).toBe(45000);
     const { rows } = parseCalendarCsv('unit,date,price,open\n1,24/12/2026,,0');
     expect(rows[0].price).toBe('');
     expect(rows[0].open).toBe(false);
+  });
+});
+
+describe('currency display', () => {
+  it('displays BRL with two decimal places', () => {
+    expect(fmtMoney(45000, 'pt')).toMatch(/450,00/);
+    expect(fmtMoney(45050, 'en')).toMatch(/450\.50/);
   });
 });
 

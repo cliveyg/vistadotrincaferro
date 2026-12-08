@@ -26,7 +26,8 @@ export function fmtMoney(cents: number, lang: Lang): string {
   return new Intl.NumberFormat(INTL_LOCALE[lang], {
     style: 'currency',
     currency: 'BRL',
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(cents / 100);
 }
 

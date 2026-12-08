@@ -1,7 +1,7 @@
 // Parses the price/availability CSV: unit,date,price,open. The first line is always a header and is skipped.
 //   unit  - room name or number (see UNIT_ALIASES), or the unit's url path
 //   date  - DD/MM/YYYY
-//   price - reais, e.g. 450 or 450,50 (blank keeps the existing price)
+//   price - whole reais, 300-10000, e.g. 450 (blank keeps the existing price)
 //   open  - 1 open, 0 closed
 export type ParsedRow = { line: number; unitKey: string; day: string; price: string; open: boolean };
 export type ParseResult = { rows: ParsedRow[]; errors: { line: number; message: string }[] };
@@ -33,8 +33,8 @@ export function parseCalendarCsv(text: string): ParseResult {
       errors.push({ line, message: `Open must be 1 or 0, got "${openText}"` });
       return;
     }
-    if (price !== '' && !/^\d+([.,]\d{1,2})?$/.test(price)) {
-      errors.push({ line, message: `Bad price "${price}"` });
+    if (price !== '' && (!/^\d+$/.test(price) || Number(price) < 300 || Number(price) > 10000)) {
+      errors.push({ line, message: `Bad price "${price}" (whole number from 300 to 10000)` });
       return;
     }
     rows.push({ line, unitKey, day, price, open: openText === '1' });
@@ -42,4 +42,4 @@ export function parseCalendarCsv(text: string): ParseResult {
   return { rows, errors };
 }
 
-export const priceToCents = (price: string) => Math.round(Number(price.replace(',', '.')) * 100);
+export const priceToCents = (price: string) => Math.round(Number(price) * 100);
