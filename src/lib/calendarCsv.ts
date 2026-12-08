@@ -1,4 +1,4 @@
-// Parses the price/availability CSV: unit,date,price,open
+// Parses the price/availability CSV: unit,date,price,open. The first line is always a header and is skipped.
 //   unit  - room name or number (see UNIT_ALIASES), or the unit's url path
 //   date  - DD/MM/YYYY
 //   price - reais, e.g. 450 or 450,50 (blank keeps the existing price)
@@ -13,9 +13,9 @@ export function parseCalendarCsv(text: string): ParseResult {
 
   lines.forEach((raw, i) => {
     const line = i + 1;
+    if (line === 1) return; // header row
     if (!raw.trim()) return;
     const cols = raw.split(',').map((c) => c.trim());
-    if (line === 1 && /^unit/i.test(cols[0])) return; // header row
 
     if (cols.length !== 4) {
       errors.push({ line, message: 'Expected 4 columns: unit,date,price,open' });
