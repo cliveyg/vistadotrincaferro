@@ -15,15 +15,21 @@ describe('calendar CSV parsing', () => {
     expect(rows).toEqual([{ line: 2, unitKey: '2', day: '2026-12-23', price: '450', open: true }]);
   });
 
+  it('always skips the first line as a header, whatever it contains', () => {
+    const { rows, errors } = parseCalendarCsv('Unidade,Data,Preço,Aberto\n2,23/12/2026,450,1\n');
+    expect(errors).toEqual([]);
+    expect(rows.map((r) => r.line)).toEqual([2]);
+  });
+
   it('reports bad dates, bad open flags, and wrong column counts with line numbers', () => {
-    const { rows, errors } = parseCalendarCsv('2,31/02/2026,450,1\n2,23/12/2026,450,yes\n2,23/12/2026,450\n');
+    const { rows, errors } = parseCalendarCsv('unit,date,price,open\n2,31/02/2026,450,1\n2,23/12/2026,450,yes\n2,23/12/2026,450\n');
     expect(rows).toEqual([]);
-    expect(errors.map((e) => e.line)).toEqual([1, 2, 3]);
+    expect(errors.map((e) => e.line)).toEqual([2, 3, 4]);
   });
 
   it('accepts a comma decimal price and blank price', () => {
     expect(priceToCents('450,50')).toBe(45050);
-    const { rows } = parseCalendarCsv('1,24/12/2026,,0');
+    const { rows } = parseCalendarCsv('unit,date,price,open\n1,24/12/2026,,0');
     expect(rows[0].price).toBe('');
     expect(rows[0].open).toBe(false);
   });
