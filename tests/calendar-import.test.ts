@@ -29,7 +29,7 @@ describe('calendar CSV parsing', () => {
 
   it('accepts a comma decimal price and blank price', () => {
     expect(priceToCents('450,50')).toBe(45050);
-    const { rows } = parseCalendarCsv('1,24/12/2026,,0');
+    const { rows } = parseCalendarCsv('unit,date,price,open\n1,24/12/2026,,0');
     expect(rows[0].price).toBe('');
     expect(rows[0].open).toBe(false);
   });
