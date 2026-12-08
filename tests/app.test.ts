@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { generateSync } from 'otplib';
 import { pool } from '@/lib/db';
 import { getMonthCells, getStayQuote, getUnitByPath, isValidRange, setDaysOpen, setDaysPrice } from '@/lib/calendar';
+import { attachSession, holdStay, isValidGuest, markPaid, releaseHoldBySession } from '@/lib/bookings';
 import { getAllContent, getContent, saveContent } from '@/lib/content';
 import { newTotpSecret, verifyTotp } from '@/lib/totp';
 
@@ -102,6 +103,98 @@ describe('stay quote', () => {
     const room = await unit('casa-tucano');
     await setDaysPrice(room.id, '2027-08-01', '2027-08-01', 50000);
     expect((await getStayQuote(room, '2027-08-01', '2027-08-03'))).toMatchObject({ available: true, totalCents: 85000 });
+  });
+
+  it('has no total when a night has no price, rather than a partial one', async () => {
+    const room = await unit('casa-tucano');
+    await pool.query("UPDATE units SET base_price_cents = NULL WHERE id = $1", [room.id]);
+    await setDaysPrice(room.id, '2027-08-01', '2027-08-01', 50000);
+    expect((await getStayQuote(room, '2027-08-01', '2027-08-03'))).toMatchObject({ available: true, totalCents: null });
+  });
+});
+
+describe('online booking', () => {
+  const guest = { name: 'Ana Silva', email: 'ana@example.com' };
+
+  // Holds dates and fails the test if the hold is refused.
+  const holdOk = async (path: string, from: string, to: string) => {
+    const result = await holdStay(await unit(path), from, to, guest);
+    if (!result.ok) throw new Error(`hold refused: ${result.reason}`);
+    return result;
+  };
+
+  it('holds dates as pending at the server price, and a hold blocks overlapping stays', async () => {
+    const hold = await holdOk('casa-tucano', '2027-09-01', '2027-09-03');
+    expect(hold.amountCents).toBe(70000);
+    const { rows } = await pool.query('SELECT status FROM bookings WHERE id = $1', [hold.bookingId]);
+    expect(rows[0].status).toBe('pending');
+    expect(await holdStay(await unit('casa-tucano'), '2027-09-02', '2027-09-04', guest)).toEqual({
+      ok: false,
+      reason: 'unavailable',
+    });
+  });
+
+  it('a room hold blocks the whole property for those nights', async () => {
+    await holdOk('chales/sete-cores', '2027-09-05', '2027-09-06');
+    expect(await holdStay(await unit('vistadotrincaferro'), '2027-09-05', '2027-09-06', guest)).toEqual({
+      ok: false,
+      reason: 'unavailable',
+    });
+  });
+
+  it('refuses past dates and stays with no price', async () => {
+    const room = await unit('casa-tucano');
+    expect(await holdStay(room, '2020-01-01', '2020-01-03', guest)).toEqual({ ok: false, reason: 'invalid-dates' });
+    await pool.query("UPDATE units SET base_price_cents = NULL WHERE id = $1", [room.id]);
+    expect(await holdStay(room, '2027-10-01', '2027-10-02', guest)).toEqual({ ok: false, reason: 'no-price' });
+  });
+
+  it('an expired pending hold no longer blocks dates', async () => {
+    const room = await unit('casa-tucano');
+    await pool.query(
+      "INSERT INTO bookings (unit_id, check_in, check_out, status, created_at) VALUES ($1, '2027-11-01', '2027-11-03', 'pending', now() - interval '2 hours')",
+      [room.id],
+    );
+    expect(await getStayQuote(room, '2027-11-01', '2027-11-03')).toMatchObject({ available: true });
+    await pool.query('UPDATE bookings SET created_at = now()');
+    expect(await getStayQuote(room, '2027-11-01', '2027-11-03')).toMatchObject({ available: false });
+  });
+
+  it('confirms a paid hold once, and repeat notifications change nothing', async () => {
+    const hold = await holdOk('casa-tucano', '2027-12-01', '2027-12-03');
+    await attachSession(hold.bookingId, 'cs_test_paid');
+    expect(await markPaid('cs_test_paid', 70000)).toBe('confirmed');
+    expect(await markPaid('cs_test_paid', 70000)).toBe('already-confirmed');
+  });
+
+  it('does not confirm a hold when a date was closed while the guest was paying', async () => {
+    const room = await unit('casa-tucano');
+    const hold = await holdOk('casa-tucano', '2028-01-10', '2028-01-12');
+    await attachSession(hold.bookingId, 'cs_test_closed');
+    await setDaysOpen(room.id, '2028-01-10', '2028-01-10', false);
+    expect(await markPaid('cs_test_closed', 70000)).toBe('conflict');
+    const { rows } = await pool.query('SELECT status FROM bookings WHERE id = $1', [hold.bookingId]);
+    expect(rows[0].status).toBe('pending');
+  });
+
+  it('does not confirm a payment for a different amount', async () => {
+    const hold = await holdOk('casa-tucano', '2028-02-01', '2028-02-02');
+    await attachSession(hold.bookingId, 'cs_test_amount');
+    expect(await markPaid('cs_test_amount', 1)).toBe('amount-mismatch');
+  });
+
+  it('releasing an expired checkout frees its dates', async () => {
+    const room = await unit('casa-tucano');
+    const hold = await holdOk('casa-tucano', '2028-03-01', '2028-03-02');
+    await attachSession(hold.bookingId, 'cs_test_expired');
+    await releaseHoldBySession('cs_test_expired');
+    expect(await getStayQuote(room, '2028-03-01', '2028-03-02')).toMatchObject({ available: true });
+  });
+
+  it('checks guest name and email', () => {
+    expect(isValidGuest('Ana Silva', 'ana@example.com')).toBe(true);
+    expect(isValidGuest('A', 'ana@example.com')).toBe(false);
+    expect(isValidGuest('Ana Silva', 'not-an-email')).toBe(false);
   });
 });
 
