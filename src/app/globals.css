@@ -109,7 +109,7 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 /* Logo hangs below the bar on phones: it is absolutely positioned so the bar height stays fixed and it overlaps the hero. */
 .site-header .brand { display: flex; align-items: center; align-self: center; flex: 0 0 auto; }
 /* Logo is taller than the bar but its margins are negative, so the bar height stays the same and it overlaps the hero. */
-.site-header .brand-logo { display: block; height: 3.2rem; width: auto; margin: -0.4rem 0; }
+.site-header .brand-logo { display: block; height: 4.2rem; width: auto; margin: -1.2rem 0; }
 .header-right { display: flex; align-items: center; gap: 0.3rem; }
 .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; }
 
@@ -120,8 +120,10 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 26px;
-  padding: 0 0.3rem;
+  min-height: 36px;
+  width: 36px;
+  padding: 0;
+  justify-content: center;
   border-radius: 0.5rem;
   color: var(--ink);
   font-size: 0.9rem;
@@ -130,7 +132,7 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 }
 .nav-menu summary::-webkit-details-marker { display: none; }
 .burger { display: inline-flex; flex-direction: column; gap: 3px; }
-.burger i { display: block; width: 11px; height: 2px; border-radius: 2px; background: var(--ink); }
+.burger i { display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--ink); }
 .nav-menu > nav {
   position: absolute;
   left: 0;
@@ -311,11 +313,12 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
 .slide-photo { object-fit: cover; object-position: center; }
 /* Blurred copy only shows on phones, where the sharp photo is fitted whole. */
 .slide-blur { display: none; object-fit: cover; filter: blur(24px) brightness(0.75); transform: scale(1.1); }
-/* Phones: the hero is sized to the 4:3 photo so the whole photo shows, with no blurred backdrop. */
+/* Phones: the hero is 4:3 like the photos. Cover fills it, so there is no letterbox band; only a non-4:3 photo loses a sliver. */
 @media (max-width: 719px) {
   .hero { height: auto; min-height: 0; aspect-ratio: 4 / 3; }
   .slide-blur { display: none; }
-  .slide-photo { object-fit: contain; }
+  .slide-photo { object-fit: cover; }
+  .hero h1 { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
 }
 
 .placeholder-0 { background: linear-gradient(160deg, #fbe7a1 0%, #f6d774 55%, #a9d6b8 100%); }
