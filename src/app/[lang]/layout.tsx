@@ -4,6 +4,7 @@ import { isLang, localHref, t } from '@/i18n';
 import { getStaffSession } from '@/lib/auth';
 import { listUnits, unitName, unitPath } from '@/lib/calendar';
 import { LangSwitcher } from '@/components/LangSwitcher';
+import { SiteFooter } from '@/components/SiteFooter';
 
 export default async function LangLayout({
   children,
@@ -43,7 +44,7 @@ export default async function LangLayout({
         </div>
       </header>
       {children}
-      <footer className="site-footer">Vista do Trinca Ferro</footer>
+      <SiteFooter copyright={`© ${new Date().getFullYear()} Vista do Trinca Ferro. ${d.rightsReserved}`} />
     </>
   );
 }

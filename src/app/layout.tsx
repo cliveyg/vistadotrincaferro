@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import '@fontsource/manrope/latin-300.css';
 import '@fontsource/manrope/latin-400.css';
 // import '@fontsource/varela-round/latin-400.css'; // previous font, kept for reference
+import 'font-awesome/css/font-awesome.min.css';
 import './globals.css';
 
 export const metadata: Metadata = {
