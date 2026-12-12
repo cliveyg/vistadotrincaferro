@@ -104,9 +104,13 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 }
 
 /* Home page. Mobile first: single column, wider layouts from 720px and 1024px. */
-.site-header { position: sticky; top: 0; z-index: 10; flex-wrap: nowrap; justify-content: space-between; padding: 0.5rem 0.75rem; }
+.site-header { position: sticky; top: 0; z-index: 10; flex-wrap: nowrap; justify-content: space-between; padding: 0.3rem 0.45rem; }
 .site-header .brand { white-space: nowrap; font-size: 0.9rem; }
-.header-right { display: flex; align-items: center; gap: 0.5rem; }
+/* Logo hangs below the bar on phones: it is absolutely positioned so the bar height stays fixed and it overlaps the hero. */
+.site-header .brand { display: flex; align-items: center; align-self: center; flex: 0 0 auto; }
+/* Logo is taller than the bar but its margins are negative, so the bar height stays the same and it overlaps the hero. */
+.site-header .brand-logo { display: block; height: 36px; width: auto; margin: 0; }
+.header-right { display: flex; align-items: center; gap: 0.3rem; }
 .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* Burger menu on phones: the links drop down as a panel. */
@@ -116,8 +120,10 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 44px;
-  padding: 0 0.5rem;
+  min-height: 36px;
+  width: 36px;
+  padding: 0;
+  justify-content: center;
   border-radius: 0.5rem;
   color: var(--ink);
   font-size: 0.9rem;
@@ -153,6 +159,9 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 
 @media (min-width: 720px) {
   .site-header { padding: 0.75rem 1rem; flex-wrap: wrap; }
+  .site-header .brand { position: static; display: flex; align-items: center; align-self: stretch; width: auto; height: auto; }
+  .site-header .brand-logo { position: static; height: 4rem; margin: -1rem 0; }
+  .header-right { gap: 0.5rem; }
   .nav-menu summary { display: none; }
   .nav-menu { display: flex; align-items: center; }
   .nav-menu > nav {
@@ -188,7 +197,7 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 .lang-menu summary::-webkit-details-marker { display: none; }
 .lang-menu .chev { font-size: 0.8rem; }
 @media (max-width: 719px) {
-  .lang-menu summary { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .lang-menu summary { width: 36px; height: 36px; min-height: 36px; padding: 0; justify-content: center; border-radius: 50%; }
 }
 .lang-menu ul {
   position: absolute;
@@ -275,14 +284,6 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
   padding: 3rem 1.25rem 3.5rem;
   background: var(--sky);
 }
-.hero::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(36, 67, 74, 0.2) 0%, rgba(36, 67, 74, 0.75) 100%);
-}
 .hero-content { position: relative; z-index: 2; }
 
 .slides { position: absolute; inset: 0; }
@@ -312,17 +313,21 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
 .slide-photo { object-fit: cover; object-position: center; }
 /* Blurred copy only shows on phones, where the sharp photo is fitted whole. */
 .slide-blur { display: none; object-fit: cover; filter: blur(24px) brightness(0.75); transform: scale(1.1); }
+/* Phones: the hero is 4:3 like the photos. Cover fills it, so there is no letterbox band; only a non-4:3 photo loses a sliver. */
 @media (max-width: 719px) {
-  .slide-blur { display: block; }
+  .hero { height: auto; min-height: 0; aspect-ratio: 4 / 3; }
+  .slide-blur { display: none; }
   .slide-photo { object-fit: cover; }
+  .hero h1 { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.6); }
 }
 
 .placeholder-0 { background: linear-gradient(160deg, #fbe7a1 0%, #f6d774 55%, #a9d6b8 100%); }
 .placeholder-1 { background: linear-gradient(160deg, #a9d6b8 0%, #8fb9d6 60%, #5b8aa3 100%); }
 .placeholder-2 { background: linear-gradient(160deg, #8fb9d6 0%, #fbe7a1 60%, #f6d774 100%); }
 
-.hero h1 { color: #fff; font-size: 2rem; line-height: 1.15; margin: 0 0 0.5rem; text-shadow: 0 1px 8px rgba(36, 67, 74, 0.35); }
-.hero p { margin: 0; max-width: 36rem; color: #fff; }
+.hero h1 { color: #fff; font-size: 1.25rem; font-weight: 300; line-height: 1.15; margin: 0 0 0.5rem; text-shadow: 0 1px 8px rgba(36, 67, 74, 0.35); }
+/* Intro text is hidden on phones; shown from 720px up. */
+.hero p { display: none; margin: 0; max-width: 36rem; color: #fff; font-weight: 300; letter-spacing: 0.06em; }
 
 .booking-bar { display: flex; gap: 0.5rem; overflow-x: auto; margin-top: 1.25rem; scrollbar-width: none; }
 .booking-chip {
@@ -423,6 +428,7 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
   .search-btn { grid-column: auto; padding: 0 1.5rem; }
   .hero { padding: 5rem 2rem 5rem; height: 90vh; min-height: 620px; }
   .hero h1 { font-size: 3rem; }
+  .hero p { display: block; }
   .booking-bar { flex-wrap: wrap; overflow: visible; }
   .section { padding-top: 3rem; }
   .split { grid-template-columns: 1fr 1fr; align-items: center; gap: 2rem; }
