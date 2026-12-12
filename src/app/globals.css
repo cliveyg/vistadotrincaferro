@@ -310,8 +310,10 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
 .slide-photo { object-fit: cover; object-position: center; }
 /* Blurred copy only shows on phones, where the sharp photo is fitted whole. */
 .slide-blur { display: none; object-fit: cover; filter: blur(24px) brightness(0.75); transform: scale(1.1); }
+/* Phones: the hero is sized to the 4:3 photo so the whole photo shows, with no blurred backdrop. */
 @media (max-width: 719px) {
-  .slide-blur { display: block; }
+  .hero { height: auto; min-height: 0; aspect-ratio: 4 / 3; }
+  .slide-blur { display: none; }
   .slide-photo { object-fit: contain; }
 }
 
