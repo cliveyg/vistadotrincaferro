@@ -1,3 +1,4 @@
+import type pg from 'pg';
 import { pool } from './db';
 import type { Lang } from '@/i18n';
 
@@ -59,6 +60,17 @@ export async function getUnitById(id: number): Promise<Unit | null> {
   return rows[0] ?? null;
 }
 
+/** Minutes a pending (unpaid) booking holds its dates. BOOKING_HOLD_MINUTES must be a whole number; it is interpolated into SQL. */
+const configuredHold = Number(process.env.BOOKING_HOLD_MINUTES ?? 30);
+export const HOLD_MINUTES = Number.isInteger(configuredHold) && configuredHold > 0 ? configuredHold : 30;
+
+/** Confirmed bookings block dates. Pending ones block only while their checkout hold is fresh. */
+export const blockingBooking = (alias: string) =>
+  `(${alias}.status = 'confirmed' OR (${alias}.status = 'pending' AND ${alias}.created_at > now() - interval '${HOLD_MINUTES} minutes'))`;
+
+/** Anything that can run queries: the pool, or a client inside a transaction. */
+export type Db = Pick<pg.Pool, 'query'>;
+
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
 const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -79,7 +91,7 @@ export function currentYm(): { year: number; month: number } {
 /**
  * A date is unavailable for a unit if the unit itself is closed or booked, or if any related unit is.
  * Related units: the property relates to every room, and each room relates to the property.
- * Pending bookings hold their dates like confirmed ones.
+ * Pending bookings hold their dates only for HOLD_MINUTES, while guests are paying.
  */
 export async function getMonthCells(unit: Unit, year: number, month: number): Promise<DayCell[]> {
   const { rows } = await pool.query(
@@ -97,7 +109,7 @@ export async function getMonthCells(unit: Unit, year: number, month: number): Pr
         EXISTS (SELECT 1 FROM calendar_days cd
                  WHERE cd.unit_id IN (SELECT id FROM rel) AND cd.day = d.day AND NOT cd.is_open) AS closed,
         EXISTS (SELECT 1 FROM bookings b
-                 WHERE b.unit_id IN (SELECT id FROM rel) AND b.status IN ('pending', 'confirmed')
+                 WHERE b.unit_id IN (SELECT id FROM rel) AND ${blockingBooking('b')}
                    AND d.day >= b.check_in AND d.day < b.check_out) AS booked,
         COALESCE(
           (SELECT cd.price_cents FROM calendar_days cd WHERE cd.unit_id = $1 AND cd.day = d.day),
@@ -125,9 +137,12 @@ export function isValidRange(from: string, to: string): boolean {
 
 export type StayQuote = { available: boolean; nights: number; totalCents: number | null };
 
-/** Availability and total price for nights from check-in up to, not including, check-out. Same blocking rules as the calendar. */
-export async function getStayQuote(unit: Unit, from: string, to: string): Promise<StayQuote> {
-  const { rows } = await pool.query(
+/**
+ * Availability and total price for nights from check-in up to, not including, check-out. Same blocking rules as the calendar.
+ * The total is null when any night has no price, so a partial total is never shown or charged.
+ */
+export async function getStayQuote(unit: Unit, from: string, to: string, db: Db = pool): Promise<StayQuote> {
+  const { rows } = await db.query(
     `WITH rel AS (
         SELECT id FROM units WHERE id = $1
         UNION
@@ -136,31 +151,33 @@ export async function getStayQuote(unit: Unit, from: string, to: string): Promis
         WHERE t.id = $1
       ),
       nights AS (
-        SELECT generate_series($2::date, $3::date - 1, interval '1 day')::date AS day
-      )
-      SELECT
-        count(*)::int AS nights,
-        bool_or(
+        SELECT n.day,
           EXISTS (SELECT 1 FROM calendar_days cd
                    WHERE cd.unit_id IN (SELECT id FROM rel) AND cd.day = n.day AND NOT cd.is_open)
           OR EXISTS (SELECT 1 FROM bookings b
-                   WHERE b.unit_id IN (SELECT id FROM rel) AND b.status IN ('pending', 'confirmed')
-                     AND n.day >= b.check_in AND n.day < b.check_out)
-        ) AS blocked,
-        sum(COALESCE(
-          (SELECT cd.price_cents FROM calendar_days cd WHERE cd.unit_id = $1 AND cd.day = n.day),
-          $4::integer
-        )) AS total_cents
-      FROM nights n`,
+                   WHERE b.unit_id IN (SELECT id FROM rel) AND ${blockingBooking('b')}
+                     AND n.day >= b.check_in AND n.day < b.check_out) AS blocked,
+          COALESCE(
+            (SELECT cd.price_cents FROM calendar_days cd WHERE cd.unit_id = $1 AND cd.day = n.day),
+            $4::integer
+          ) AS price_cents
+        FROM (SELECT generate_series($2::date, $3::date - 1, interval '1 day')::date AS day) n
+      )
+      SELECT
+        count(*)::int AS nights,
+        bool_or(blocked) AS blocked,
+        CASE WHEN bool_or(price_cents IS NULL) THEN NULL ELSE sum(price_cents)::bigint END AS total_cents
+      FROM nights`,
     [unit.id, from, to, unit.base_price_cents],
   );
   const r = rows[0];
   return {
-    available: !r.blocked,
+    available: r.nights > 0 && !r.blocked,
     nights: r.nights,
     totalCents: r.total_cents == null ? null : Number(r.total_cents),
   };
 }
+
 
 export async function setDaysOpen(unitId: number, from: string, to: string, open: boolean) {
   await pool.query(

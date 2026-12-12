@@ -6,6 +6,7 @@ const PREFIXED = /^\/(en|fr|es)(?=\/|$)/;
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  if (pathname.startsWith('/api/')) return NextResponse.next();
   const headers = new Headers(req.headers);
   headers.set('x-pathname', pathname);
 
