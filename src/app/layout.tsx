@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   },
   description: 'Vista do Trinca Ferro, a small guesthouse. Rooms, grounds, availability and booking.',
   robots: { index: true, follow: true },
+  icons: { icon: '/images/trinca-ferro-favicon-v3.svg' },
 };
 
 export const viewport: Viewport = {

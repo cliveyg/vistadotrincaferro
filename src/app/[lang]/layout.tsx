@@ -23,7 +23,9 @@ export default async function LangLayout({
   return (
     <>
       <header className="site-header">
-        <Link href={localHref(lang)} className="brand logo-placeholder" aria-label="Logo here">Logo here</Link>
+        <Link href={localHref(lang)} className="brand">
+          <img src="/images/trinca-ferro-logo-v3.svg" alt="Vista do Trinca Ferro" className="brand-logo" />
+        </Link>
         <div className="header-right">
           <LangSwitcher lang={lang} />
           <Link href={staffHref} className="staff-link">{staffLabel}</Link>

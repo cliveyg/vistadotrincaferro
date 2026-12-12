@@ -106,6 +106,7 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 /* Home page. Mobile first: single column, wider layouts from 720px and 1024px. */
 .site-header { position: sticky; top: 0; z-index: 10; flex-wrap: nowrap; justify-content: space-between; padding: 0.5rem 0.75rem; }
 .site-header .brand { white-space: nowrap; font-size: 0.9rem; }
+.site-header .brand-logo { display: block; height: 2.5rem; width: auto; }
 .header-right { display: flex; align-items: center; gap: 0.5rem; }
 .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; }
 
