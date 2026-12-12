@@ -281,14 +281,6 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
   padding: 3rem 1.25rem 3.5rem;
   background: var(--sky);
 }
-.hero::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.45) 100%);
-}
 .hero-content { position: relative; z-index: 2; }
 
 .slides { position: absolute; inset: 0; }
@@ -430,7 +422,7 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
   .search-btn { grid-column: auto; padding: 0 1.5rem; }
   .hero { padding: 5rem 2rem 5rem; height: 90vh; min-height: 620px; }
   .hero h1 { font-size: 3rem; }
-  .hero p { display: block; font-size: 1.1rem; }
+  .hero p { display: block; }
   .booking-bar { flex-wrap: wrap; overflow: visible; }
   .section { padding-top: 3rem; }
   .split { grid-template-columns: 1fr 1fr; align-items: center; gap: 2rem; }
