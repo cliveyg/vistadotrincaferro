@@ -322,7 +322,7 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
 .placeholder-2 { background: linear-gradient(160deg, #8fb9d6 0%, #fbe7a1 60%, #f6d774 100%); }
 
 .hero h1 { color: #fff; font-size: 2rem; line-height: 1.15; margin: 0 0 0.5rem; text-shadow: 0 1px 8px rgba(36, 67, 74, 0.35); }
-.hero p { margin: 0; max-width: 36rem; }
+.hero p { margin: 0; max-width: 36rem; color: #fff; }
 
 .booking-bar { display: flex; gap: 0.5rem; overflow-x: auto; margin-top: 1.25rem; scrollbar-width: none; }
 .booking-chip {
