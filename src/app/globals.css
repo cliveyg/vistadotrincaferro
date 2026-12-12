@@ -104,12 +104,12 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 }
 
 /* Home page. Mobile first: single column, wider layouts from 720px and 1024px. */
-.site-header { position: sticky; top: 0; z-index: 10; flex-wrap: nowrap; justify-content: space-between; padding: 0.5rem 0.75rem; }
+.site-header { position: sticky; top: 0; z-index: 10; flex-wrap: nowrap; justify-content: space-between; padding: 0.3rem 0.45rem; }
 .site-header .brand { white-space: nowrap; font-size: 0.9rem; }
 /* Logo is taller than the bar; negative vertical margins keep the header height unchanged, so it overlaps the hero. */
 .site-header .brand { display: flex; align-items: center; align-self: stretch; }
-.site-header .brand-logo { display: block; height: 4rem; width: auto; margin: -1rem 0; }
-.header-right { display: flex; align-items: center; gap: 0.5rem; }
+.site-header .brand-logo { display: block; height: 2.4rem; width: auto; margin: -0.6rem 0; }
+.header-right { display: flex; align-items: center; gap: 0.3rem; }
 .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* Burger menu on phones: the links drop down as a panel. */
@@ -119,8 +119,8 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 44px;
-  padding: 0 0.5rem;
+  min-height: 26px;
+  padding: 0 0.3rem;
   border-radius: 0.5rem;
   color: var(--ink);
   font-size: 0.9rem;
@@ -129,7 +129,7 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 }
 .nav-menu summary::-webkit-details-marker { display: none; }
 .burger { display: inline-flex; flex-direction: column; gap: 3px; }
-.burger i { display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--ink); }
+.burger i { display: block; width: 11px; height: 2px; border-radius: 2px; background: var(--ink); }
 .nav-menu > nav {
   position: absolute;
   left: 0;
@@ -156,6 +156,8 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 
 @media (min-width: 720px) {
   .site-header { padding: 0.75rem 1rem; flex-wrap: wrap; }
+  .site-header .brand-logo { height: 4rem; margin: -1rem 0; }
+  .header-right { gap: 0.5rem; }
   .nav-menu summary { display: none; }
   .nav-menu { display: flex; align-items: center; }
   .nav-menu > nav {
@@ -191,7 +193,7 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 .lang-menu summary::-webkit-details-marker { display: none; }
 .lang-menu .chev { font-size: 0.8rem; }
 @media (max-width: 719px) {
-  .lang-menu summary { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .lang-menu summary { width: 26px; height: 26px; padding: 0; justify-content: center; border-radius: 50%; }
 }
 .lang-menu ul {
   position: absolute;
@@ -324,8 +326,9 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
 .placeholder-1 { background: linear-gradient(160deg, #a9d6b8 0%, #8fb9d6 60%, #5b8aa3 100%); }
 .placeholder-2 { background: linear-gradient(160deg, #8fb9d6 0%, #fbe7a1 60%, #f6d774 100%); }
 
-.hero h1 { color: #fff; font-size: 2rem; line-height: 1.15; margin: 0 0 0.5rem; text-shadow: 0 1px 8px rgba(36, 67, 74, 0.35); }
-.hero p { margin: 0; max-width: 36rem; color: #fff; }
+.hero h1 { color: #fff; font-size: 1.25rem; font-weight: 300; line-height: 1.15; margin: 0 0 0.5rem; text-shadow: 0 1px 8px rgba(36, 67, 74, 0.35); }
+/* Intro text is hidden on phones; shown from 720px up. */
+.hero p { display: none; margin: 0; max-width: 36rem; color: #fff; font-weight: 300; }
 
 .booking-bar { display: flex; gap: 0.5rem; overflow-x: auto; margin-top: 1.25rem; scrollbar-width: none; }
 .booking-chip {
@@ -426,6 +429,7 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
   .search-btn { grid-column: auto; padding: 0 1.5rem; }
   .hero { padding: 5rem 2rem 5rem; height: 90vh; min-height: 620px; }
   .hero h1 { font-size: 3rem; }
+  .hero p { display: block; }
   .booking-bar { flex-wrap: wrap; overflow: visible; }
   .section { padding-top: 3rem; }
   .split { grid-template-columns: 1fr 1fr; align-items: center; gap: 2rem; }
