@@ -76,8 +76,8 @@ img.qr { display: block; width: 100%; max-width: 240px; margin: 0.75rem auto; }
 .site-header .brand { font-weight: 300; }
 .site-header .lang-switch { margin-left: auto; font-size: 0.9rem; }
 .site-footer { text-align: center; padding: 1.5rem 1rem; font-size: 0.85rem; }
-.social-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem 1.25rem; list-style: none; padding: 0; margin: 0 0 1rem; }
-.social-links a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--ink); font-size: 1.5rem; text-decoration: none; }
+.social-links { display: flex; justify-content: center; flex-wrap: nowrap; gap: 0.25rem 0.5rem; list-style: none; padding: 0; margin: 0 0 1rem; }
+.social-links a { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 44px; color: var(--ink); font-size: 1.5rem; text-decoration: none; }
 .social-links a:hover, .social-links a:focus-visible { opacity: 0.6; }
 .copyright { margin: 0; color: var(--muted); }
 

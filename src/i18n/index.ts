@@ -34,7 +34,6 @@ export function fmtMoney(cents: number, lang: Lang): string {
 const dictionaries = {
   pt: {
     tagline: 'Pousada pequena com três acomodações e a propriedade inteira para reservas exclusivas.',
-    rightsReserved: 'Todos os direitos reservados.',
     accommodation: 'Acomodações',
     availability: 'Disponibilidade',
     viewCalendar: 'Ver disponibilidade e preços',
@@ -89,7 +88,6 @@ const dictionaries = {
   },
   en: {
     tagline: 'A small guesthouse with three stays and the whole property for exclusive bookings.',
-    rightsReserved: 'All rights reserved.',
     accommodation: 'Accommodation',
     availability: 'Availability',
     viewCalendar: 'View availability and prices',
@@ -144,7 +142,6 @@ const dictionaries = {
   },
   fr: {
     tagline: 'Petite pension avec trois hébergements et la propriété entière pour des séjours exclusifs.',
-    rightsReserved: 'Tous droits réservés.',
     accommodation: 'Hébergements',
     availability: 'Disponibilité',
     viewCalendar: 'Voir disponibilités et tarifs',
@@ -199,7 +196,6 @@ const dictionaries = {
   },
   es: {
     tagline: 'Pequeña posada con tres alojamientos y la propiedad completa para reservas exclusivas.',
-    rightsReserved: 'Todos los derechos reservados.',
     accommodation: 'Alojamientos',
     availability: 'Disponibilidad',
     viewCalendar: 'Ver disponibilidad y precios',

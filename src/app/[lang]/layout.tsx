@@ -44,7 +44,7 @@ export default async function LangLayout({
         </div>
       </header>
       {children}
-      <SiteFooter copyright={`© ${new Date().getFullYear()} Vista do Trinca Ferro. ${d.rightsReserved}`} />
+      <SiteFooter copyright={`© ${new Date().getFullYear()} Vista do Trinca Ferro`} />
     </>
   );
 }
