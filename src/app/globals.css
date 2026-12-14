@@ -76,6 +76,10 @@ img.qr { display: block; width: 100%; max-width: 240px; margin: 0.75rem auto; }
 .site-header .brand { font-weight: 300; }
 .site-header .lang-switch { margin-left: auto; font-size: 0.9rem; }
 .site-footer { text-align: center; padding: 1.5rem 1rem; font-size: 0.85rem; }
+.social-links { display: flex; justify-content: center; flex-wrap: nowrap; gap: 0.25rem 0.5rem; list-style: none; padding: 0; margin: 0 0 1rem; }
+.social-links a { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 44px; color: var(--ink); font-size: 1.5rem; text-decoration: none; }
+.social-links a:hover, .social-links a:focus-visible { opacity: 0.6; }
+.copyright { margin: 0; color: var(--muted); }
 
 a.unit-card { display: flex; flex-direction: column; text-decoration: none; color: var(--ink); }
 
@@ -422,8 +426,8 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
 .unavail { color: #a13d2d; font-weight: 300; margin: 0; }
 
 .section { padding: 2rem 1.25rem 0; max-width: 72rem; margin: 0 auto; }
-.section h2 { font-size: 1.5rem; margin: 0 0 1rem; }
-.section h3 { margin: 0.25rem 0 0.5rem; font-size: 1.2rem; }
+.section h2 { font-size: 1.5rem; font-weight: 300; margin: 0 0 1rem; }
+.section h3 { margin: 0.25rem 0 0.5rem; font-size: 1.2rem; font-weight: 300; }
 
 .photo {
   display: block;
@@ -460,6 +464,11 @@ select { width: 100%; font: inherit; padding: 0.75rem; margin-top: 0.25rem; bord
   color: var(--brand);
   font-weight: 300;
   text-decoration: none;
+}
+
+/* Phones: section titles and gallery names match the hero title size. Desktop is unchanged. */
+@media (max-width: 719px) {
+  .section h2, .section h3, .gallery-links .text-link { font-size: 1.25rem; }
 }
 
 @media (min-width: 720px) {
