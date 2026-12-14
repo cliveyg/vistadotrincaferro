@@ -98,6 +98,18 @@ export async function listPhotos(): Promise<(Photo & { gallery_count: number })[
   return rows;
 }
 
+export async function getPhotoById(id: number): Promise<Photo | null> {
+  const { rows } = await pool.query<Photo>(`SELECT ${PHOTO_COLS} FROM photos WHERE id = $1`, [id]);
+  return rows[0] ?? null;
+}
+
+export async function updatePhotoAlt(id: number, p: { alt_pt: string; alt_en: string; alt_fr: string; alt_es: string }) {
+  await pool.query(
+    'UPDATE photos SET alt_pt = $2, alt_en = $3, alt_fr = $4, alt_es = $5 WHERE id = $1',
+    [id, p.alt_pt, p.alt_en, p.alt_fr, p.alt_es],
+  );
+}
+
 export async function countPhotoGalleries(photoId: number): Promise<number> {
   const { rows } = await pool.query<{ n: number }>(
     'SELECT count(*)::int AS n FROM gallery_photos WHERE photo_id = $1',

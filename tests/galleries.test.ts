@@ -14,10 +14,12 @@ import {
   detectImageType,
   getGalleriesForUnit,
   getGalleryPhotoIds,
+  getPhotoById,
   insertPhoto,
   removeUpload,
   saveGallery,
   setGalleryPhotos,
+  updatePhotoAlt,
   writeUpload,
   writeUploadVariants,
 } from '@/lib/galleries';
@@ -51,6 +53,14 @@ describe('galleries and photos', () => {
       [g],
     );
     expect(rows.map((r) => r.photo_id)).toEqual([p3, p1]);
+  });
+
+  it('updatePhotoAlt changes all four descriptions and leaves the files alone', async () => {
+    const p = await photo(5);
+    await updatePhotoAlt(p, { alt_pt: 'Novo PT', alt_en: 'New EN', alt_fr: 'Nouveau FR', alt_es: 'Nuevo ES' });
+    const saved = await getPhotoById(p);
+    expect(saved).toMatchObject({ src: '/test-5.jpg', alt_pt: 'Novo PT', alt_en: 'New EN', alt_fr: 'Nouveau FR', alt_es: 'Nuevo ES' });
+    expect(await getPhotoById(-1)).toBeNull();
   });
 
   it('deleting a photo removes it from every gallery', async () => {

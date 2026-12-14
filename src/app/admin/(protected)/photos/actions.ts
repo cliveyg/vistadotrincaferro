@@ -11,6 +11,7 @@ import {
   detectImageType,
   insertPhoto,
   removeUpload,
+  updatePhotoAlt,
   writeUploadVariants,
 } from '@/lib/galleries';
 
@@ -49,6 +50,24 @@ export async function uploadPhotoAction(formData: FormData) {
 
   revalidatePath('/', 'layout');
   redirect('/admin/photos?msg=uploaded');
+}
+
+export async function updatePhotoAltAction(formData: FormData) {
+  await requireStaff();
+  const id = Number(formData.get('id'));
+  if (!Number.isInteger(id) || id <= 0) redirect('/admin/photos');
+
+  const altPt = String(formData.get('alt_pt') ?? '').trim();
+  const altEn = String(formData.get('alt_en') ?? '').trim();
+  const altFr = String(formData.get('alt_fr') ?? '').trim();
+  const altEs = String(formData.get('alt_es') ?? '').trim();
+  if (!altPt || !altEn || altPt.length > 300 || altEn.length > 300 || altFr.length > 300 || altEs.length > 300) {
+    redirect(`/admin/photos?photo=${id}&msg=alt-required`);
+  }
+
+  await updatePhotoAlt(id, { alt_pt: altPt, alt_en: altEn, alt_fr: altFr, alt_es: altEs });
+  revalidatePath('/', 'layout');
+  redirect(`/admin/photos?photo=${id}&msg=updated`);
 }
 
 export async function deletePhotoAction(formData: FormData) {
