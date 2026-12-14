@@ -44,16 +44,16 @@ export function MonthCalendar({ lang, year, month, cells, hrefFor }: Props) {
         {cells.map((c) => {
           const dayNum = Number(c.day.slice(8));
           const status = c.available ? d.available : d.unavailable;
-          const price = c.priceCents != null ? fmtMoney(c.priceCents, lang) : '';
+          const price = c.priceCents != null ? fmtMoney(c.priceCents, lang) : '—';
           return (
             <div
               key={c.day}
               role="gridcell"
               className={`cal-cell ${c.available ? 'open' : 'closed'}`}
-              aria-label={`${dayNum}: ${status}${c.available && price ? `, ${price}` : ''}`}
+              aria-label={`${dayNum}: ${status}, ${price}`}
             >
               <span className="cal-num">{dayNum}</span>
-              {c.available && price && <span className="cal-price">{price}</span>}
+              <span className="cal-price">{price}</span>
             </div>
           );
         })}
