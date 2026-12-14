@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { GalleryLightbox } from '@/components/GalleryLightbox';
-import { galleryHref, isLang, t, type Lang } from '@/i18n';
+import { galleryHref, isLang, localHref, t, type Lang } from '@/i18n';
 import { getGalleryBySlug, getGalleryPhotos, galleryTitle, photoAlt } from '@/lib/galleries';
 
 type Params = Promise<{ lang: string; slug: string }>;
@@ -36,12 +37,14 @@ export default async function GalleryPage({ params }: { params: Params }) {
 
   return (
     <main>
-      <h1>{galleryTitle(gallery, lang)}</h1>
+      <Link className="gallery-back" href={localHref(lang)}>← {d.home}</Link>
+      <h1 className="gallery-title">{galleryTitle(gallery, lang)}</h1>
       {photos.length === 0 && <p className="muted">{d.noPhotos}</p>}
       <GalleryLightbox
         photos={photos.map((p) => ({
           id: p.id,
           src: p.src,
+          mobileSrc: p.src_mobile,
           alt: photoAlt(p, lang),
           width: p.width,
           height: p.height,

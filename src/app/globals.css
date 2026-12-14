@@ -237,43 +237,50 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 .lang-menu .flag svg { display: block; width: 100%; height: 100%; }
 
 
-.gallery-grid { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin-top: 1rem; }
+.gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-top: 0.75rem; }
 .gallery-item { margin: 0; }
 .gallery-open { display: block; width: 100%; margin: 0; padding: 0; min-height: 0; background: none; border-radius: 0.75rem; cursor: zoom-in; }
 .gallery-open:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 .gallery-item img { display: block; width: 100%; height: auto; border-radius: 0.75rem; }
-.gallery-item figcaption { font-size: 0.8rem; margin-top: 0.25rem; }
+.gallery-item figcaption { font-size: 0.75rem; margin-top: 0.25rem; }
+.gallery-back { display: inline-block; font-size: 0.85rem; text-decoration: none; margin-top: 0.25rem; }
+.gallery-title { font-size: 1rem; font-weight: 300; margin: 0.5rem 0 0; }
 
+/* Solid background so the grid never shows through behind the photo. */
 .lightbox {
   position: fixed; inset: 0; z-index: 1000;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 3.5rem 3.5rem 0; box-sizing: border-box;
-  background: rgba(20, 30, 28, 0.94); color: #fff;
+  display: flex; flex-direction: column;
+  padding: 0.25rem 0.5rem 1rem; box-sizing: border-box;
+  background: #1b2826; color: #fff;
 }
-.lightbox-figure { margin: 0; display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 0; flex: 1 1 auto; }
-.lightbox-img { display: block; max-width: 100%; max-height: calc(100vh - 9rem); width: auto; height: auto; object-fit: contain; border-radius: 0.5rem; }
-.lightbox-caption { width: 100%; max-width: 48rem; padding: 0.9rem 0.5rem 1.25rem; text-align: center; }
-.lightbox-desc { margin: 0; font-size: 1rem; line-height: 1.4; }
-.lightbox-meta { margin: 0.35rem 0 0; font-size: 0.8rem; opacity: 0.75; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
-.lightbox-meta a { color: #fff; }
+.lightbox-top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.lightbox-count { font-size: 0.85rem; opacity: 0.8; padding-left: 0.5rem; }
 .lightbox button {
-  position: absolute; width: auto; margin: 0; min-height: 44px; min-width: 44px;
-  padding: 0; background: rgba(255, 255, 255, 0.12); color: #fff; border-radius: 50%;
+  width: auto; margin: 0; min-height: 44px; min-width: 44px; padding: 0; border: 0;
+  background: rgba(255, 255, 255, 0.12); color: #fff; border-radius: 50%;
   font-size: 1.75rem; line-height: 1; display: flex; align-items: center; justify-content: center;
+  flex: 0 0 auto; cursor: pointer;
 }
 .lightbox button:hover { background: rgba(255, 255, 255, 0.25); }
 .lightbox button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.lightbox-close { top: 0.75rem; right: 0.75rem; font-size: 2rem; }
-.lightbox-nav { top: 50%; transform: translateY(-50%); }
-.lightbox-nav.prev { left: 0.75rem; }
-.lightbox-nav.next { right: 0.75rem; }
+.lightbox .lightbox-close { font-size: 2rem; }
+.lightbox-stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.lightbox-picture { display: flex; justify-content: center; align-items: center; min-width: 0; }
+.lightbox-img { display: block; max-width: 100%; max-height: calc(100vh - 11rem); width: auto; height: auto; object-fit: contain; border-radius: 0.5rem; }
+.lightbox .lightbox-nav { position: absolute; top: 50%; transform: translateY(-50%); }
+.lightbox .lightbox-nav.prev { left: 0.5rem; }
+.lightbox .lightbox-nav.next { right: 0.5rem; }
+.lightbox-caption { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0.9rem 0.5rem 0; text-align: center; }
+.lightbox-desc { margin: 0; font-size: 1rem; font-weight: 300; line-height: 1.4; }
+.lightbox-meta { margin: 0.35rem 0 0; font-size: 0.8rem; opacity: 0.75; }
+.lightbox-meta a { color: #fff; }
 @media (max-width: 719px) {
-  .lightbox { padding: 3.25rem 0.5rem 0; }
-  .lightbox-nav { top: auto; bottom: 0.75rem; transform: none; }
-  .lightbox-nav.prev { left: 0.75rem; }
-  .lightbox-nav.next { right: 0.75rem; }
-  .lightbox-caption { padding-bottom: 4.5rem; }
-  .lightbox-img { max-height: calc(100vh - 11rem); }
+  /* Phones: arrows sit either side of the photo so they never cover it. */
+  .lightbox .lightbox-stage { gap: 0.25rem; }
+  .lightbox .lightbox-nav { position: static; transform: none; }
+  .lightbox-picture { flex: 1 1 auto; }
+  .lightbox-img { max-height: calc(100vh - 12rem); }
+  .lightbox-desc { font-size: 0.95rem; }
 }
 .gallery-links { list-style: none; padding: 0; margin: 0; }
 .gallery-links li { border-bottom: 1px solid #eee3d0; }
