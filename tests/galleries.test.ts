@@ -14,10 +14,13 @@ import {
   detectImageType,
   getGalleriesForUnit,
   getGalleryPhotoIds,
+  getPhotoById,
+  getUnitLeadGallery,
   insertPhoto,
   removeUpload,
   saveGallery,
   setGalleryPhotos,
+  updatePhotoAlt,
   writeUpload,
   writeUploadVariants,
 } from '@/lib/galleries';
@@ -53,6 +56,14 @@ describe('galleries and photos', () => {
     expect(rows.map((r) => r.photo_id)).toEqual([p3, p1]);
   });
 
+  it('updatePhotoAlt changes all four descriptions and leaves the files alone', async () => {
+    const p = await photo(5);
+    await updatePhotoAlt(p, { alt_pt: 'Novo PT', alt_en: 'New EN', alt_fr: 'Nouveau FR', alt_es: 'Nuevo ES' });
+    const saved = await getPhotoById(p);
+    expect(saved).toMatchObject({ src: '/test-5.jpg', alt_pt: 'Novo PT', alt_en: 'New EN', alt_fr: 'Nouveau FR', alt_es: 'Nuevo ES' });
+    expect(await getPhotoById(-1)).toBeNull();
+  });
+
   it('deleting a photo removes it from every gallery', async () => {
     const p = await photo(4);
     const g = await saveGallery({ slug: 'test-del', unit_id: null, title_pt: 'G', title_en: 'G', title_fr: 'G', title_es: 'G' });
@@ -68,6 +79,17 @@ describe('galleries and photos', () => {
     const shared = await getGalleriesForUnit(null);
     expect(shared.map((g) => g.slug)).toContain('area-externa');
     expect(shared.every((g) => g.unit_id === null)).toBe(true);
+  });
+
+  it('a room\'s lead photo is the top-priority photo of its first gallery', async () => {
+    const room = await getUnitByPath('chales/beija-flor');
+    const g = await saveGallery({ slug: 'test-lead', unit_id: room!.id, title_pt: 'G', title_en: 'G', title_fr: 'G', title_es: 'G' });
+    await pool.query('UPDATE galleries SET sort_order = -1 WHERE id = $1', [g]);
+    expect(await getUnitLeadGallery(room!.id)).toEqual({ gallery: expect.objectContaining({ id: g }), photo: null });
+    const [p1, p2] = [await photo(1), await photo(2)];
+    await setGalleryPhotos(g, [p2, p1]);
+    expect((await getUnitLeadGallery(room!.id))?.photo?.id).toBe(p2);
+    expect(await getUnitLeadGallery(-1)).toBeNull();
   });
 
   it('accepts only lowercase URL slugs', () => {

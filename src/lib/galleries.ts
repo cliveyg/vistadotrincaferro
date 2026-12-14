@@ -81,6 +81,14 @@ export async function getGalleryPhotos(galleryId: number): Promise<Photo[]> {
   return rows;
 }
 
+/** A unit's first gallery and its highest-priority photo (position 0), or null if the unit has no gallery. */
+export async function getUnitLeadGallery(unitId: number): Promise<{ gallery: Gallery; photo: Photo | null } | null> {
+  const [gallery] = await getGalleriesForUnit(unitId);
+  if (!gallery) return null;
+  const [photo] = await getGalleryPhotos(gallery.id);
+  return { gallery, photo: photo ?? null };
+}
+
 export async function getGalleryPhotoIds(galleryId: number): Promise<number[]> {
   const { rows } = await pool.query<{ photo_id: number }>(
     'SELECT photo_id FROM gallery_photos WHERE gallery_id = $1 ORDER BY position, photo_id',
@@ -96,6 +104,18 @@ export async function listPhotos(): Promise<(Photo & { gallery_count: number })[
      FROM photos ORDER BY id DESC`,
   );
   return rows;
+}
+
+export async function getPhotoById(id: number): Promise<Photo | null> {
+  const { rows } = await pool.query<Photo>(`SELECT ${PHOTO_COLS} FROM photos WHERE id = $1`, [id]);
+  return rows[0] ?? null;
+}
+
+export async function updatePhotoAlt(id: number, p: { alt_pt: string; alt_en: string; alt_fr: string; alt_es: string }) {
+  await pool.query(
+    'UPDATE photos SET alt_pt = $2, alt_en = $3, alt_fr = $4, alt_es = $5 WHERE id = $1',
+    [id, p.alt_pt, p.alt_en, p.alt_fr, p.alt_es],
+  );
 }
 
 export async function countPhotoGalleries(photoId: number): Promise<number> {
