@@ -15,6 +15,7 @@ import {
   getGalleriesForUnit,
   getGalleryPhotoIds,
   getPhotoById,
+  getUnitLeadGallery,
   insertPhoto,
   removeUpload,
   saveGallery,
@@ -78,6 +79,17 @@ describe('galleries and photos', () => {
     const shared = await getGalleriesForUnit(null);
     expect(shared.map((g) => g.slug)).toContain('area-externa');
     expect(shared.every((g) => g.unit_id === null)).toBe(true);
+  });
+
+  it('a room\'s lead photo is the top-priority photo of its first gallery', async () => {
+    const room = await getUnitByPath('chales/beija-flor');
+    const g = await saveGallery({ slug: 'test-lead', unit_id: room!.id, title_pt: 'G', title_en: 'G', title_fr: 'G', title_es: 'G' });
+    await pool.query('UPDATE galleries SET sort_order = -1 WHERE id = $1', [g]);
+    expect(await getUnitLeadGallery(room!.id)).toEqual({ gallery: expect.objectContaining({ id: g }), photo: null });
+    const [p1, p2] = [await photo(1), await photo(2)];
+    await setGalleryPhotos(g, [p2, p1]);
+    expect((await getUnitLeadGallery(room!.id))?.photo?.id).toBe(p2);
+    expect(await getUnitLeadGallery(-1)).toBeNull();
   });
 
   it('accepts only lowercase URL slugs', () => {

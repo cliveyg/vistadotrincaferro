@@ -81,6 +81,14 @@ export async function getGalleryPhotos(galleryId: number): Promise<Photo[]> {
   return rows;
 }
 
+/** A unit's first gallery and its highest-priority photo (position 0), or null if the unit has no gallery. */
+export async function getUnitLeadGallery(unitId: number): Promise<{ gallery: Gallery; photo: Photo | null } | null> {
+  const [gallery] = await getGalleriesForUnit(unitId);
+  if (!gallery) return null;
+  const [photo] = await getGalleryPhotos(gallery.id);
+  return { gallery, photo: photo ?? null };
+}
+
 export async function getGalleryPhotoIds(galleryId: number): Promise<number[]> {
   const { rows } = await pool.query<{ photo_id: number }>(
     'SELECT photo_id FROM gallery_photos WHERE gallery_id = $1 ORDER BY position, photo_id',

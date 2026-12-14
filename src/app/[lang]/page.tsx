@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { fmtMoney, galleryHref, localHref, t, type Lang } from '@/i18n';
 import { HeroSlideshow } from '@/components/HeroSlideshow';
-import { SLIDESHOW_SLUG, getGalleriesForUnit, getGalleryBySlug, getGalleryPhotos, galleryTitle, photoAlt } from '@/lib/galleries';
+import { SLIDESHOW_SLUG, getGalleriesForUnit, getGalleryBySlug, getGalleryPhotos, getUnitLeadGallery, galleryTitle, photoAlt } from '@/lib/galleries';
 import { listUnits, unitName, unitPath, getStayQuote, isValidRange, type Unit, type StayQuote } from '@/lib/calendar';
 import { getContent } from '@/lib/content';
 import { BookingSearch } from '@/components/BookingSearch';
@@ -59,6 +59,7 @@ export default async function HomePage({
   const content = await getContent('home', lang);
   const property = units.find((u) => u.kind === 'property');
   const rooms = units.filter((u) => u.kind === 'room');
+  const roomLeads = await Promise.all(rooms.map((u) => getUnitLeadGallery(u.id)));
   const groundsGalleries = (await getGalleriesForUnit(null)).filter((g) => g.slug !== SLIDESHOW_SLUG);
   const slideshow = await getGalleryBySlug(SLIDESHOW_SLUG);
   const slideshowPhotos = slideshow ? await getGalleryPhotos(slideshow.id) : [];
@@ -145,24 +146,28 @@ export default async function HomePage({
       <section className="section">
         <h2>{d.accommodation}</h2>
         <div className="stay-grid">
-          {rooms.map((u, i) => (
-            <article key={u.id} className="stay-card">
-              <div
-                className="photo"
-                role="img"
-                aria-label={unitName(u, lang)}
-                style={{ backgroundImage: `url(/placeholders/room-${(i % 3) + 1}.svg)` }}
-              />
-              <div className="stay-body">
-                <h3>{unitName(u, lang)}</h3>
-                {textOf(u.id).intro && <p className="muted">{textOf(u.id).intro}</p>}
-                {u.base_price_cents != null && (
-                  <p className="price">{d.from} {fmtMoney(u.base_price_cents, lang)} {d.perNight}</p>
+          {rooms.map((u, i) => {
+            const lead = roomLeads[i];
+            const image = lead?.photo?.src ?? `/placeholders/room-${(i % 3) + 1}.svg`;
+            const style = { backgroundImage: `url(${image})` };
+            const label = unitName(u, lang);
+            return (
+              <article key={u.id} className="stay-card">
+                {lead ? (
+                  <Link className="photo" href={galleryHref(lang, lead.gallery.slug)} aria-label={label} style={style} />
+                ) : (
+                  <div className="photo" role="img" aria-label={label} style={style} />
                 )}
-                <Link className="text-link" href={localHref(lang, unitPath(u, lang))}>{d.stayCta}</Link>
-              </div>
-            </article>
-          ))}
+                <div className="stay-body">
+                  <h3>{label}</h3>
+                  {textOf(u.id).intro && <p className="muted">{textOf(u.id).intro}</p>}
+                  {u.base_price_cents != null && (
+                    <p className="price">{d.from} {fmtMoney(u.base_price_cents, lang)} {d.perNight}</p>
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
