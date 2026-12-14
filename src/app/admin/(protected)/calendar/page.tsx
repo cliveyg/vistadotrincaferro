@@ -7,6 +7,7 @@ export default async function AdminCalendarIndex() {
   const units = await listUnits();
   return (
     <>
+      <p><Link href="/admin">← Dashboard</Link></p>
       <h1>Calendars</h1>
       <p><Link href="/admin/calendar/import">Import prices from CSV</Link></p>
       {units.map((u) => (

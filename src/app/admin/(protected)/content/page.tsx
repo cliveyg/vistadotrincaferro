@@ -7,6 +7,7 @@ export default async function AdminContentIndex() {
   const units = await listUnits();
   return (
     <>
+      <p><Link href="/admin">← Dashboard</Link></p>
       <h1>Page text</h1>
       <Link href="/admin/content/home" className="card unit-card">
         <strong>Home page</strong>
