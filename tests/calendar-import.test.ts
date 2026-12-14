@@ -40,6 +40,11 @@ describe('calendar CSV parsing', () => {
     expect(rows[0].price).toBe('');
     expect(rows[0].open).toBe(false);
   });
+
+  it('closes a date whose price is blank, even when the open flag is 1', () => {
+    const { rows } = parseCalendarCsv('unit,date,price,open\n1,24/12/2026,,1\n1,25/12/2026,400,1');
+    expect(rows.map((r) => r.open)).toEqual([false, true]);
+  });
 });
 
 describe('currency display', () => {

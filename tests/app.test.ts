@@ -7,10 +7,16 @@ import { getAllContent, getContent, saveContent } from '@/lib/content';
 import { newTotpSecret, verifyTotp } from '@/lib/totp';
 
 // Each test starts from the seeded units with no bookings, calendar overrides or content.
+// Every day in the test years has a price equal to the unit's base price, so dates are bookable unless a test removes the price.
 beforeEach(async () => {
   await pool.query('TRUNCATE bookings, calendar_days, page_content, staff_invites, staff_users RESTART IDENTITY CASCADE');
   await pool.query("UPDATE units SET base_price_cents = 35000 WHERE kind = 'room'");
   await pool.query("UPDATE units SET base_price_cents = 60000 WHERE kind = 'property'");
+  await pool.query(
+    `INSERT INTO calendar_days (unit_id, day, price_cents)
+     SELECT u.id, d::date, u.base_price_cents
+     FROM units u CROSS JOIN generate_series('2026-12-01'::date, '2028-12-31'::date, interval '1 day') d`,
+  );
 });
 
 const unit = async (path: string) => (await getUnitByPath(path))!;
@@ -63,6 +69,19 @@ describe('calendar availability', () => {
     expect(cells[1].priceCents).toBe(42000);
   });
 
+  it('a date whose price is cleared is unavailable, though the row stays open', async () => {
+    const room = await unit('casa-tucano');
+    await pool.query("UPDATE calendar_days SET price_cents = NULL WHERE unit_id = $1 AND day = '2027-06-03'", [room.id]);
+    const cell = (await getMonthCells(room, 2027, 6))[2];
+    expect(cell).toMatchObject({ day: '2027-06-03', available: false, priceCents: null });
+  });
+
+  it('a date with no calendar row is unavailable', async () => {
+    const room = await unit('casa-tucano');
+    await pool.query("DELETE FROM calendar_days WHERE unit_id = $1 AND day = '2027-06-04'", [room.id]);
+    expect((await getMonthCells(room, 2027, 6))[3]).toMatchObject({ day: '2027-06-04', available: false });
+  });
+
   it('validates date ranges', () => {
     expect(isValidRange('2027-01-01', '2027-01-05')).toBe(true);
     expect(isValidRange('2027-01-05', '2027-01-01')).toBe(false);
@@ -105,11 +124,10 @@ describe('stay quote', () => {
     expect((await getStayQuote(room, '2027-08-01', '2027-08-03'))).toMatchObject({ available: true, totalCents: 85000 });
   });
 
-  it('has no total when a night has no price, rather than a partial one', async () => {
+  it('a stay with an unpriced night is unavailable and has no total', async () => {
     const room = await unit('casa-tucano');
-    await pool.query("UPDATE units SET base_price_cents = NULL WHERE id = $1", [room.id]);
-    await setDaysPrice(room.id, '2027-08-01', '2027-08-01', 50000);
-    expect((await getStayQuote(await unit('casa-tucano'), '2027-08-01', '2027-08-03'))).toMatchObject({ available: true, totalCents: null });
+    await pool.query("UPDATE calendar_days SET price_cents = NULL WHERE unit_id = $1 AND day = '2027-08-02'", [room.id]);
+    expect((await getStayQuote(room, '2027-08-01', '2027-08-03'))).toMatchObject({ available: false, nights: 2, totalCents: null });
   });
 });
 
@@ -142,11 +160,11 @@ describe('online booking', () => {
     });
   });
 
-  it('refuses past dates and stays with no price', async () => {
+  it('refuses past dates and stays with an unpriced night', async () => {
     const room = await unit('casa-tucano');
     expect(await holdStay(room, '2020-01-01', '2020-01-03', guest)).toEqual({ ok: false, reason: 'invalid-dates' });
-    await pool.query("UPDATE units SET base_price_cents = NULL WHERE id = $1", [room.id]);
-    expect(await holdStay(await unit('casa-tucano'), '2027-10-01', '2027-10-02', guest)).toEqual({ ok: false, reason: 'no-price' });
+    await pool.query("UPDATE calendar_days SET price_cents = NULL WHERE unit_id = $1 AND day = '2027-10-01'", [room.id]);
+    expect(await holdStay(room, '2027-10-01', '2027-10-02', guest)).toEqual({ ok: false, reason: 'unavailable' });
   });
 
   it('an expired pending hold no longer blocks dates', async () => {

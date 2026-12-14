@@ -59,7 +59,7 @@ export default async function AdminUnitCalendar({
 
       <div className="card">
         <h2>Set price per night (BRL)</h2>
-        <p className="muted">Leave the base price in place and override dates here. Prices shown on the public calendar update immediately.</p>
+        <p className="muted">A date is only bookable once it has a price. Set prices here per date range. Prices shown on the public calendar update immediately.</p>
         <form action={setPriceAction}>
           <input type="hidden" name="unitId" value={unit.id} />
           <label htmlFor="from-pr">From</label>

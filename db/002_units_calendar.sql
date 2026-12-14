@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS units (
   sort_order        INTEGER NOT NULL DEFAULT 0
 );
 
--- Per-date overrides. A missing row means open at the base price.
+-- Per-date rows. A date is bookable only when is_open is true and price_cents is set; a missing row or NULL price means unavailable.
 CREATE TABLE IF NOT EXISTS calendar_days (
   unit_id      INTEGER NOT NULL REFERENCES units(id) ON DELETE CASCADE,
   day          DATE NOT NULL,
