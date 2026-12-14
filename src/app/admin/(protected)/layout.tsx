@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireStaff } from '@/lib/auth';
+import { SiteFooter } from '@/components/SiteFooter';
 import { logoutAction } from '../actions';
 
 // Everything in this route group needs a signed-in staff session.
@@ -21,6 +22,7 @@ export default async function ProtectedAdminLayout({ children }: Readonly<{ chil
         </form>
       </header>
       <main>{children}</main>
+      <SiteFooter copyright={`© ${new Date().getFullYear()} Vista do Trinca Ferro`} />
     </>
   );
 }

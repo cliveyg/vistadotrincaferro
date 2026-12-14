@@ -3,12 +3,14 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { loginAction, type FormState } from '../actions';
+import { SiteFooter } from '@/components/SiteFooter';
 
 const initial: FormState = {};
 
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState(loginAction, initial);
   return (
+    <>
     <main>
       <p><Link href="/en" className="admin-back">← Back to site</Link></p>
       <h1>Staff sign in</h1>
@@ -24,5 +26,7 @@ export default function LoginPage() {
       </form>
       <p className="muted">Accounts are invite only. Ask the owner for a setup link.</p>
     </main>
+      <SiteFooter copyright={`© ${new Date().getFullYear()} Vista do Trinca Ferro`} />
+    </>
   );
 }

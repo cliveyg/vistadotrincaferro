@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { GalleryLightbox } from '@/components/GalleryLightbox';
 import { galleryHref, isLang, localHref, t, type Lang } from '@/i18n';
-import { getUnitById, unitName, unitPath } from '@/lib/calendar';
 import { getGalleryBySlug, getGalleryPhotos, galleryTitle, photoAlt } from '@/lib/galleries';
 
 type Params = Promise<{ lang: string; slug: string }>;
@@ -33,44 +33,26 @@ export default async function GalleryPage({ params }: { params: Params }) {
   if (!found) notFound();
   const { lang, gallery } = found;
   const d = t(lang);
-  const [photos, unit] = await Promise.all([
-    getGalleryPhotos(gallery.id),
-    gallery.unit_id ? getUnitById(gallery.unit_id) : Promise.resolve(null),
-  ]);
+  const photos = await getGalleryPhotos(gallery.id);
 
   return (
     <main>
-      <h1>{galleryTitle(gallery, lang)}</h1>
-      {unit && (
-        <p>
-          <Link className="text-link" href={localHref(lang, unitPath(unit, lang))}>{unitName(unit, lang)}</Link>
-        </p>
-      )}
+      <Link className="gallery-back" href={localHref(lang)}>← {d.home}</Link>
+      <h1 className="gallery-title">{galleryTitle(gallery, lang)}</h1>
       {photos.length === 0 && <p className="muted">{d.noPhotos}</p>}
-      <div className="gallery-grid">
-        {photos.map((p) => (
-          <figure key={p.id} className="gallery-item">
-            <img
-              src={p.src}
-              alt={photoAlt(p, lang)}
-              width={p.width ?? undefined}
-              height={p.height ?? undefined}
-              loading="lazy"
-            />
-            {p.attribution && (
-              <figcaption className="muted">
-                {p.attribution}
-                {p.source_url && (
-                  <>
-                    {' · '}
-                    <a href={p.source_url} rel="noopener noreferrer" target="_blank">{d.source}</a>
-                  </>
-                )}
-              </figcaption>
-            )}
-          </figure>
-        ))}
-      </div>
+      <GalleryLightbox
+        photos={photos.map((p) => ({
+          id: p.id,
+          src: p.src,
+          mobileSrc: p.src_mobile,
+          alt: photoAlt(p, lang),
+          width: p.width,
+          height: p.height,
+          attribution: p.attribution,
+          source_url: p.source_url,
+        }))}
+        labels={{ close: d.lightboxClose, previous: d.lightboxPrev, next: d.lightboxNext, source: d.source }}
+      />
     </main>
   );
 }
