@@ -92,6 +92,7 @@ export function currentYm(): { year: number; month: number } {
  * A date is unavailable for a unit if the unit itself is closed or booked, or if any related unit is.
  * Related units: the property relates to every room, and each room relates to the property.
  * Pending bookings hold their dates only for HOLD_MINUTES, while guests are paying.
+ * A date with no price of its own is unavailable. The base price does not make a date bookable.
  */
 export async function getMonthCells(unit: Unit, year: number, month: number): Promise<DayCell[]> {
   const { rows } = await pool.query(
@@ -111,17 +112,14 @@ export async function getMonthCells(unit: Unit, year: number, month: number): Pr
         EXISTS (SELECT 1 FROM bookings b
                  WHERE b.unit_id IN (SELECT id FROM rel) AND ${blockingBooking('b')}
                    AND d.day >= b.check_in AND d.day < b.check_out) AS booked,
-        COALESCE(
-          (SELECT cd.price_cents FROM calendar_days cd WHERE cd.unit_id = $1 AND cd.day = d.day),
-          $4::integer
-        ) AS price_cents
+        (SELECT cd.price_cents FROM calendar_days cd WHERE cd.unit_id = $1 AND cd.day = d.day) AS price_cents
       FROM days d
       ORDER BY d.day`,
-    [unit.id, ymd(year, month, 1), ymd(year, month, daysInMonth(year, month)), unit.base_price_cents],
+    [unit.id, ymd(year, month, 1), ymd(year, month, daysInMonth(year, month))],
   );
   return rows.map((r) => ({
     day: r.day,
-    available: !r.closed && !r.booked,
+    available: !r.closed && !r.booked && r.price_cents != null,
     priceCents: r.price_cents,
   }));
 }
@@ -139,7 +137,7 @@ export type StayQuote = { available: boolean; nights: number; totalCents: number
 
 /**
  * Availability and total price for nights from check-in up to, not including, check-out. Same blocking rules as the calendar.
- * The total is null when any night has no price, so a partial total is never shown or charged.
+ * A night with no price of its own blocks the stay, so the total is never partial.
  */
 export async function getStayQuote(unit: Unit, from: string, to: string, db: Db = pool): Promise<StayQuote> {
   const { rows } = await db.query(
@@ -156,11 +154,10 @@ export async function getStayQuote(unit: Unit, from: string, to: string, db: Db 
                    WHERE cd.unit_id IN (SELECT id FROM rel) AND cd.day = n.day AND NOT cd.is_open)
           OR EXISTS (SELECT 1 FROM bookings b
                    WHERE b.unit_id IN (SELECT id FROM rel) AND ${blockingBooking('b')}
-                     AND n.day >= b.check_in AND n.day < b.check_out) AS blocked,
-          COALESCE(
-            (SELECT cd.price_cents FROM calendar_days cd WHERE cd.unit_id = $1 AND cd.day = n.day),
-            $4::integer
-          ) AS price_cents
+                     AND n.day >= b.check_in AND n.day < b.check_out)
+          OR NOT EXISTS (SELECT 1 FROM calendar_days cd
+                   WHERE cd.unit_id = $1 AND cd.day = n.day AND cd.price_cents IS NOT NULL) AS blocked,
+          (SELECT cd.price_cents FROM calendar_days cd WHERE cd.unit_id = $1 AND cd.day = n.day) AS price_cents
         FROM (SELECT generate_series($2::date, $3::date - 1, interval '1 day')::date AS day) n
       )
       SELECT
@@ -168,7 +165,7 @@ export async function getStayQuote(unit: Unit, from: string, to: string, db: Db 
         bool_or(blocked) AS blocked,
         CASE WHEN bool_or(price_cents IS NULL) THEN NULL ELSE sum(price_cents)::bigint END AS total_cents
       FROM nights`,
-    [unit.id, from, to, unit.base_price_cents],
+    [unit.id, from, to],
   );
   const r = rows[0];
   return {

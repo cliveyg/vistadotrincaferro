@@ -1,7 +1,7 @@
 // Parses the price/availability CSV: unit,date,price,open. The first line is always a header and is skipped.
 //   unit  - room name or number (see UNIT_ALIASES), or the unit's url path
 //   date  - DD/MM/YYYY
-//   price - whole reais, 300-10000, e.g. 450 (blank keeps the existing price)
+//   price - whole reais, 300-10000, e.g. 450 (blank keeps the existing price but closes the date)
 //   open  - 1 open, 0 closed
 export type ParsedRow = { line: number; unitKey: string; day: string; price: string; open: boolean };
 export type ParseResult = { rows: ParsedRow[]; errors: { line: number; message: string }[] };
@@ -37,7 +37,8 @@ export function parseCalendarCsv(text: string): ParseResult {
       errors.push({ line, message: `Bad price "${price}" (whole number from 300 to 10000)` });
       return;
     }
-    rows.push({ line, unitKey, day, price, open: openText === '1' });
+    // A blank price means the date has no price, so it is unavailable whatever the open flag says.
+    rows.push({ line, unitKey, day, price, open: openText === '1' && price !== '' });
   });
   return { rows, errors };
 }

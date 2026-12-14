@@ -42,11 +42,12 @@ export default async function CalendarImport({
         <p>One line per date, with no header needed:</p>
         <pre className="small">unit,date,price,open{'\n'}2,23/12/2026,450,1{'\n'}1,24/12/2026,,0</pre>
         <ul className="small">
-          <li><strong>unit</strong>: room number or name (see below). Blank price keeps the current price.</li>
+          <li><strong>unit</strong>: room number or name (see below).</li>
           <li><strong>date</strong>: DD/MM/YYYY</li>
-          <li><strong>price</strong>: whole reais from 300 to 10000, e.g. 450. Blank keeps the current price.</li>
-          <li><strong>open</strong>: 1 to open, 0 to close</li>
+          <li><strong>price</strong>: whole reais from 300 to 10000, e.g. 450. Blank keeps the current price but makes the date unavailable.</li>
+          <li><strong>open</strong>: 1 to open, 0 to close. Has no effect when the price is blank.</li>
         </ul>
+        <p className="small">Dates with no price are unavailable. Dates not in the file are left as they are.</p>
         <p className="small">Units:</p>
         <ul className="small">
           {units.map((u, i) => (
