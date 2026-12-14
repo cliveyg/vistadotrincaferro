@@ -159,7 +159,9 @@ export default async function HomePage({
                   <div className="photo" role="img" aria-label={label} style={style} />
                 )}
                 <div className="stay-body">
-                  <h3>{label}</h3>
+                  <h3>
+                    {lead ? <Link href={galleryHref(lang, lead.gallery.slug)}>{label}</Link> : label}
+                  </h3>
                   {textOf(u.id).intro && <p className="muted">{textOf(u.id).intro}</p>}
                   {u.base_price_cents != null && (
                     <p className="price">{d.from} {fmtMoney(u.base_price_cents, lang)} {d.perNight}</p>
