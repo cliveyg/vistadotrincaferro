@@ -264,22 +264,18 @@ a.unit-card { display: flex; flex-direction: column; text-decoration: none; colo
 .lightbox button:hover { background: rgba(255, 255, 255, 0.25); }
 .lightbox button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .lightbox .lightbox-close { font-size: 2rem; }
-.lightbox-stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.lightbox-picture { display: flex; justify-content: center; align-items: center; min-width: 0; }
-.lightbox-img { display: block; max-width: 100%; max-height: calc(100vh - 11rem); width: auto; height: auto; object-fit: contain; border-radius: 0.5rem; }
-.lightbox .lightbox-nav { position: absolute; top: 50%; transform: translateY(-50%); }
+/* The stage takes all the space between the top bar and the caption; the photo fills it, so it is never shrunk to its own size. */
+.lightbox-stage { position: relative; flex: 1 1 0; min-height: 0; }
+.lightbox-picture { position: absolute; inset: 0; margin: 0; }
+.lightbox-img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 0.5rem; }
+.lightbox .lightbox-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; }
 .lightbox .lightbox-nav.prev { left: 0.5rem; }
 .lightbox .lightbox-nav.next { right: 0.5rem; }
-.lightbox-caption { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0.9rem 0.5rem 0; text-align: center; }
+.lightbox-caption { flex: 0 0 auto; width: 100%; max-width: 48rem; margin: 0 auto; padding: 0.9rem 0.5rem 0; text-align: center; }
 .lightbox-desc { margin: 0; font-size: 1rem; font-weight: 300; line-height: 1.4; }
 .lightbox-meta { margin: 0.35rem 0 0; font-size: 0.8rem; opacity: 0.75; }
 .lightbox-meta a { color: #fff; }
 @media (max-width: 719px) {
-  /* Phones: arrows sit either side of the photo so they never cover it. */
-  .lightbox .lightbox-stage { gap: 0.25rem; }
-  .lightbox .lightbox-nav { position: static; transform: none; }
-  .lightbox-picture { flex: 1 1 auto; }
-  .lightbox-img { max-height: calc(100vh - 12rem); }
   .lightbox-desc { font-size: 0.95rem; }
 }
 .gallery-links { list-style: none; padding: 0; margin: 0; }
