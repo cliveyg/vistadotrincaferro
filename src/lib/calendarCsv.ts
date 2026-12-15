@@ -3,7 +3,7 @@
 //   date   - DD/MM/YYYY
 //   price  - whole reais, 300-10000, e.g. 450 (blank keeps the existing price but closes the date)
 //   open   - 1 open, 0 closed
-//   booked - optional, 1 booked, 0 not booked (default 0). Booked wins over open.
+//   booked - optional, 1 booked, 0 not booked (default 0). Booked with open 1 is refused.
 export type ParsedRow = { line: number; unitKey: string; day: string; price: string; open: boolean; booked: boolean };
 export type ParseResult = { rows: ParsedRow[]; errors: { line: number; message: string }[] };
 
@@ -36,6 +36,10 @@ export function parseCalendarCsv(text: string): ParseResult {
     }
     if (bookedText !== '1' && bookedText !== '0') {
       errors.push({ line, message: `Booked must be 1 or 0, got "${bookedText}"` });
+      return;
+    }
+    if (bookedText === '1' && openText === '1') {
+      errors.push({ line, message: 'A booked date must have open set to 0' });
       return;
     }
     if (price !== '' && (!/^\d+$/.test(price) || Number(price) < 300 || Number(price) > 10000)) {

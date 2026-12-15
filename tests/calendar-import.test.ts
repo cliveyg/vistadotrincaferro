@@ -18,9 +18,15 @@ describe('calendar CSV parsing', () => {
   });
 
   it('reads an optional booked column and treats a 4-column row as not booked', () => {
-    const { rows, errors } = parseCalendarCsv('unit,date,price,open,booked\n2,23/12/2026,450,1,1\n2,24/12/2026,450,1\n2,25/12/2026,450,1,2\n');
+    const { rows, errors } = parseCalendarCsv('unit,date,price,open,booked\n2,23/12/2026,450,0,1\n2,24/12/2026,450,1\n2,25/12/2026,450,1,2\n');
     expect(errors.map((e) => e.line)).toEqual([4]);
     expect(rows.map((r) => [r.line, r.booked])).toEqual([[2, true], [3, false]]);
+  });
+
+  it('refuses a row marked both booked and open, and reports its line', () => {
+    const { rows, errors } = parseCalendarCsv('unit,date,price,open,booked\n2,23/12/2026,450,1,1\n2,24/12/2026,450,0,1\n');
+    expect(errors).toEqual([{ line: 2, message: 'A booked date must have open set to 0' }]);
+    expect(rows.map((r) => r.line)).toEqual([3]);
   });
 
   it('always skips the first line as a header, whatever it contains', () => {
