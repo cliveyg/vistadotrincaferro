@@ -16,7 +16,8 @@ export type Unit = {
   base_price_cents: number | null;
 };
 
-export type DayCell = { day: string; available: boolean; booked: boolean; priceCents: number | null };
+export type DayStatus = 'available' | 'closed' | 'booked' | 'unpriced';
+export type DayCell = { day: string; available: boolean; status: DayStatus; priceCents: number | null };
 
 const UNIT_COLS =
   'id, url_path, url_path_en, url_path_fr, url_path_es, kind, name_pt, name_en, name_fr, name_es, base_price_cents';
@@ -117,12 +118,11 @@ export async function getMonthCells(unit: Unit, year: number, month: number): Pr
       ORDER BY d.day`,
     [unit.id, ymd(year, month, 1), ymd(year, month, daysInMonth(year, month))],
   );
-  return rows.map((r) => ({
-    day: r.day,
-    available: !r.closed && !r.booked && r.price_cents != null,
-    booked: r.booked,
-    priceCents: r.price_cents,
-  }));
+  return rows.map((r) => {
+    // Booked takes priority over closed, and closed over unpriced, so the most important reason is shown.
+    const status: DayStatus = r.booked ? 'booked' : r.closed ? 'closed' : r.price_cents == null ? 'unpriced' : 'available';
+    return { day: r.day, available: status === 'available', status, priceCents: r.price_cents };
+  });
 }
 
 /** Validates YYYY-MM-DD bounds: real dates, from <= to, at most 366 days. */
@@ -186,6 +186,27 @@ export async function setDaysOpen(unitId: number, from: string, to: string, open
   );
 }
 
+/**
+ * Days in the range (inclusive) when the whole property is unavailable: closed, unpriced, or booked as a whole.
+ * Room closures and room bookings are not counted, so a closed room date can still be reopened.
+ */
+export async function propertyUnavailableDays(from: string, to: string): Promise<string[]> {
+  const { rows } = await pool.query<{ day: string }>(
+    `WITH p AS (SELECT id FROM units WHERE kind = 'property' ORDER BY id LIMIT 1),
+      days AS (SELECT generate_series($1::date, $2::date, interval '1 day')::date AS day)
+     SELECT to_char(days.day, 'YYYY-MM-DD') AS day
+     FROM days CROSS JOIN p
+     WHERE NOT EXISTS (SELECT 1 FROM calendar_days cd
+                        WHERE cd.unit_id = p.id AND cd.day = days.day AND cd.is_open AND cd.price_cents IS NOT NULL)
+        OR EXISTS (SELECT 1 FROM bookings b
+                    WHERE b.unit_id = p.id AND ${blockingBooking('b')}
+                      AND days.day >= b.check_in AND days.day < b.check_out)
+     ORDER BY days.day`,
+    [from, to],
+  );
+  return rows.map((r) => r.day);
+}
+
 export async function setDaysPrice(unitId: number, from: string, to: string, priceCents: number) {
   await pool.query(
     `INSERT INTO calendar_days (unit_id, day, price_cents)
@@ -195,12 +216,16 @@ export async function setDaysPrice(unitId: number, from: string, to: string, pri
   );
 }
 
-export type CalendarRow = { unitId: number; day: string; open: boolean; priceCents: number | null };
+export type CalendarRow = { unitId: number; day: string; open: boolean; priceCents: number | null; booked: boolean };
 
-/** Upserts many day rows in one statement. Used by the CSV import. */
-export async function upsertCalendarRows(rows: CalendarRow[]) {
+/**
+ * Upserts many day rows in one statement, then syncs booked days. Used by the CSV import.
+ * A booked day is a one-night booking with source 'external'. Unbooked days remove only those external bookings.
+ * Direct guest bookings are never changed here, and a booked day that a guest booking already covers is not duplicated.
+ */
+export async function upsertCalendarRows(rows: CalendarRow[], db: Db = pool) {
   if (rows.length === 0) return;
-  await pool.query(
+  await db.query(
     `INSERT INTO calendar_days (unit_id, day, is_open, price_cents)
      SELECT * FROM unnest($1::int[], $2::date[], $3::bool[], $4::int[])
      ON CONFLICT (unit_id, day) DO UPDATE
@@ -213,4 +238,44 @@ export async function upsertCalendarRows(rows: CalendarRow[]) {
       rows.map((r) => r.priceCents),
     ],
   );
+
+  const booked = rows.filter((r) => r.booked);
+  if (booked.length > 0) {
+    await db.query(
+      `INSERT INTO bookings (unit_id, check_in, check_out, status, source)
+       SELECT r.unit_id, r.day, r.day + 1, 'confirmed', 'external'
+       FROM unnest($1::int[], $2::date[]) AS r(unit_id, day)
+       WHERE NOT EXISTS (SELECT 1 FROM bookings b
+                          WHERE b.unit_id = r.unit_id AND b.source <> 'external' AND ${blockingBooking('b')}
+                            AND r.day >= b.check_in AND r.day < b.check_out)
+       ON CONFLICT (unit_id, check_in) WHERE source = 'external' DO NOTHING`,
+      [booked.map((r) => r.unitId), booked.map((r) => r.day)],
+    );
+  }
+
+  const unbooked = rows.filter((r) => !r.booked);
+  if (unbooked.length > 0) {
+    await db.query(
+      `DELETE FROM bookings b USING unnest($1::int[], $2::date[]) AS r(unit_id, day)
+       WHERE b.source = 'external' AND b.unit_id = r.unit_id
+         AND b.check_in = r.day AND b.check_out = r.day + 1`,
+      [unbooked.map((r) => r.unitId), unbooked.map((r) => r.day)],
+    );
+  }
+}
+
+/** Unit and day pairs that the import would free: booked by an external booking now, but marked not booked in the file. */
+export async function externalBookingsToClear(rows: CalendarRow[]): Promise<{ unitId: number; day: string }[]> {
+  const unbooked = rows.filter((r) => !r.booked);
+  if (unbooked.length === 0) return [];
+  const { rows: found } = await pool.query<{ unit_id: number; day: string }>(
+    `SELECT r.unit_id, to_char(r.day, 'YYYY-MM-DD') AS day
+     FROM unnest($1::int[], $2::date[]) AS r(unit_id, day)
+     WHERE EXISTS (SELECT 1 FROM bookings b
+                    WHERE b.source = 'external' AND b.unit_id = r.unit_id
+                      AND b.check_in = r.day AND b.check_out = r.day + 1)
+     ORDER BY r.unit_id, r.day`,
+    [unbooked.map((r) => r.unitId), unbooked.map((r) => r.day)],
+  );
+  return found.map((r) => ({ unitId: r.unit_id, day: r.day }));
 }

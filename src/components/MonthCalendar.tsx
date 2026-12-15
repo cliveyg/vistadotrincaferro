@@ -45,10 +45,10 @@ export function MonthCalendar({ lang, year, month, cells, hrefFor, admin = false
         ))}
         {cells.map((c) => {
           const dayNum = Number(c.day.slice(8));
-          const showBooked = admin && c.booked;
-          const status = c.available ? d.available : showBooked ? d.booked : d.unavailable;
+          const showBooked = admin && c.status === 'booked';
+          const status = c.status === 'available' ? d.available : showBooked ? d.booked : d.unavailable;
           const price = c.priceCents != null ? fmtMoney(c.priceCents, lang) : '—';
-          const cssClass = c.available ? 'open' : showBooked ? 'booked' : 'closed';
+          const cssClass = c.status === 'available' ? 'open' : showBooked ? 'booked' : 'closed';
           return (
             <div
               key={c.day}
