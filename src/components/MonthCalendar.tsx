@@ -8,9 +8,11 @@ type Props = {
   month: number;
   cells: DayCell[];
   hrefFor: (year: number, month: number) => string;
+  /** Staff calendars show booked days separately. The public calendar shows them as unavailable. */
+  admin?: boolean;
 };
 
-export function MonthCalendar({ lang, year, month, cells, hrefFor }: Props) {
+export function MonthCalendar({ lang, year, month, cells, hrefFor, admin = false }: Props) {
   const d = t(lang);
   const locale = INTL_LOCALE[lang];
   const fmt = (opts: Intl.DateTimeFormatOptions, date: Date) =>
@@ -43,13 +45,15 @@ export function MonthCalendar({ lang, year, month, cells, hrefFor }: Props) {
         ))}
         {cells.map((c) => {
           const dayNum = Number(c.day.slice(8));
-          const status = c.available ? d.available : d.unavailable;
+          const showBooked = admin && c.booked;
+          const status = c.available ? d.available : showBooked ? d.booked : d.unavailable;
           const price = c.priceCents != null ? fmtMoney(c.priceCents, lang) : '—';
+          const cssClass = c.available ? 'open' : showBooked ? 'booked' : 'closed';
           return (
             <div
               key={c.day}
               role="gridcell"
-              className={`cal-cell ${c.available ? 'open' : 'closed'}`}
+              className={`cal-cell ${cssClass}`}
               aria-label={`${dayNum}: ${status}, ${price}`}
             >
               <span className="cal-num">{dayNum}</span>
@@ -60,7 +64,8 @@ export function MonthCalendar({ lang, year, month, cells, hrefFor }: Props) {
       </div>
 
       <p className="legend muted">
-        <span className="swatch open" /> {d.available} · <span className="swatch closed" /> {d.unavailable} · {d.pricePerNight}
+        <span className="swatch open" /> {d.available} · <span className="swatch closed" /> {d.unavailable}
+        {admin && <> · <span className="swatch booked" /> {d.booked}</>} · {d.pricePerNight}
       </p>
     </section>
   );

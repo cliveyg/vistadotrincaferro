@@ -16,7 +16,7 @@ export type Unit = {
   base_price_cents: number | null;
 };
 
-export type DayCell = { day: string; available: boolean; priceCents: number | null };
+export type DayCell = { day: string; available: boolean; booked: boolean; priceCents: number | null };
 
 const UNIT_COLS =
   'id, url_path, url_path_en, url_path_fr, url_path_es, kind, name_pt, name_en, name_fr, name_es, base_price_cents';
@@ -120,6 +120,7 @@ export async function getMonthCells(unit: Unit, year: number, month: number): Pr
   return rows.map((r) => ({
     day: r.day,
     available: !r.closed && !r.booked && r.price_cents != null,
+    booked: r.booked,
     priceCents: r.price_cents,
   }));
 }
