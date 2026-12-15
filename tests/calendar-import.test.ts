@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { pool } from '@/lib/db';
 import { externalBookingsToClear, getMonthCells, getUnitByPath, upsertCalendarRows } from '@/lib/calendar';
+import { prepareImport } from '@/lib/calendarImport';
 import { parseCalendarCsv, priceToCents } from '@/lib/calendarCsv';
 import { fmtMoney } from '@/i18n';
 
@@ -109,5 +110,32 @@ describe('bulk calendar upsert', () => {
     await upsertCalendarRows(unbook);
     expect((await getMonthCells(room, 2027, 6))[9].status).toBe('available');
     expect((await getMonthCells(room, 2027, 6))[10].status).toBe('booked');
+  });
+
+  it('does not add an external booking on a day a guest booking already covers', async () => {
+    const room = (await getUnitByPath('casa-tucano'))!;
+    await pool.query(
+      "INSERT INTO bookings (unit_id, check_in, check_out, status, source) VALUES ($1, '2027-07-01', '2027-07-02', 'confirmed', 'direct')",
+      [room.id],
+    );
+    await upsertCalendarRows([{ unitId: room.id, day: '2027-07-01', open: true, priceCents: 35000, booked: true }]);
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM bookings WHERE source = 'external'");
+    expect(rows[0].n).toBe(0);
+  });
+});
+
+describe('CSV import preparation', () => {
+  it('lists the booked days that a file would free, and does not list days still booked', async () => {
+    const room = (await getUnitByPath('casa-tucano'))!;
+    await upsertCalendarRows([{ unitId: room.id, day: '2027-08-01', open: true, priceCents: 35000, booked: true }]);
+    const prepared = await prepareImport('unit,date,price,open,booked\n2,01/08/2027,350,1,0\n2,02/08/2027,350,1,0\n');
+    expect(prepared.errors).toEqual([]);
+    expect(prepared.clears).toEqual([{ unitId: room.id, day: '2027-08-01' }]);
+  });
+
+  it('reports rooms that do not exist without writing anything', async () => {
+    const prepared = await prepareImport('unit,date,price,open,booked\nnowhere,01/08/2027,350,1,0\n');
+    expect(prepared.unknownLines).toEqual([2]);
+    expect(prepared.rows).toEqual([]);
   });
 });
