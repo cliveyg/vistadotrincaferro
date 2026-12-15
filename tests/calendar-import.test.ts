@@ -144,4 +144,11 @@ describe('CSV import preparation', () => {
     expect(prepared.unknownLines).toEqual([2]);
     expect(prepared.rows).toEqual([]);
   });
+
+  it('refuses the whole upload when a row is booked and open, with the line in the message', async () => {
+    const prepared = await prepareImport('unit,date,price,open,booked\n2,01/08/2027,350,0,0\n2,02/08/2027,350,1,1\n');
+    expect(prepared.errors).toEqual(['line 3: A booked date must have open set to 0']);
+    expect(prepared.rows).toEqual([]);
+    expect(prepared.clears).toEqual([]);
+  });
 });
