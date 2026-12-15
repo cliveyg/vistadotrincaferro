@@ -46,6 +46,7 @@ export default async function AdminUnitCalendar({
         month={ym.month}
         cells={cells}
         hrefFor={(y, m) => `/admin/calendar/${unit.id}?m=${y}-${String(m).padStart(2, '0')}`}
+        admin
       />
 
       <div className="card">
