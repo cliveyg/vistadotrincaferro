@@ -12,6 +12,7 @@ const MESSAGES: Record<string, string> = {
   'price-saved': 'Prices saved.',
   'invalid-dates': 'Invalid dates. Use a valid from and to date, with from on or before to (max 366 days).',
   'invalid-price': 'Invalid price or dates.',
+  'property-unavailable': 'Not opened. The whole property is unavailable on these dates, so this room cannot open on them. Dates:',
 };
 
 export default async function AdminUnitCalendar({
@@ -19,7 +20,7 @@ export default async function AdminUnitCalendar({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ m?: string; msg?: string }>;
+  searchParams: Promise<{ m?: string; msg?: string; detail?: string }>;
 }) {
   const { id } = await params;
   const unit = await getUnitById(Number(id));
@@ -33,7 +34,11 @@ export default async function AdminUnitCalendar({
     <>
       <p><Link href="/admin/calendar">← All calendars</Link></p>
       <h1>{unitName(unit, 'en')}</h1>
-      {sp.msg && MESSAGES[sp.msg] && <p className="card" role="status">{MESSAGES[sp.msg]}</p>}
+      {sp.msg && MESSAGES[sp.msg] && (
+        sp.msg === 'property-unavailable'
+          ? <p className="card error" role="alert">{MESSAGES[sp.msg]} {sp.detail}</p>
+          : <p className="card" role="status">{MESSAGES[sp.msg]}</p>
+      )}
 
       <MonthCalendar
         lang="en"
