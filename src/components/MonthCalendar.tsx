@@ -43,13 +43,14 @@ export function MonthCalendar({ lang, year, month, cells, hrefFor }: Props) {
         ))}
         {cells.map((c) => {
           const dayNum = Number(c.day.slice(8));
-          const status = c.available ? d.available : d.unavailable;
+          const status = c.status === 'available' ? d.available : c.status === 'booked' ? d.booked : d.unavailable;
           const price = c.priceCents != null ? fmtMoney(c.priceCents, lang) : '—';
+          const cssClass = c.status === 'available' ? 'open' : c.status === 'booked' ? 'booked' : 'closed';
           return (
             <div
               key={c.day}
               role="gridcell"
-              className={`cal-cell ${c.available ? 'open' : 'closed'}`}
+              className={`cal-cell ${cssClass}`}
               aria-label={`${dayNum}: ${status}, ${price}`}
             >
               <span className="cal-num">{dayNum}</span>
@@ -60,7 +61,7 @@ export function MonthCalendar({ lang, year, month, cells, hrefFor }: Props) {
       </div>
 
       <p className="legend muted">
-        <span className="swatch open" /> {d.available} · <span className="swatch closed" /> {d.unavailable} · {d.pricePerNight}
+        <span className="swatch open" /> {d.available} · <span className="swatch closed" /> {d.unavailable} · <span className="swatch booked" /> {d.booked} · {d.pricePerNight}
       </p>
     </section>
   );
