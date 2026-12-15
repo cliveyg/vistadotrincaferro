@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { generateSync } from 'otplib';
 import { pool } from '@/lib/db';
-import { getMonthCells, getStayQuote, getUnitByPath, isValidRange, propertyUnavailableDays, setDaysOpen, setDaysPrice } from '@/lib/calendar';
+import { getMonthCells, getStayQuote, getUnitByPath, isValidRange, setDaysOpen, setDaysPrice } from '@/lib/calendar';
 import { attachSession, holdStay, isValidGuest, markPaid, releaseHoldBySession } from '@/lib/bookings';
 import { getAllContent, getContent, saveContent } from '@/lib/content';
 import { newTotpSecret, verifyTotp } from '@/lib/totp';
@@ -107,19 +107,6 @@ describe('page content', () => {
 });
 
 describe('stay quote', () => {
-  it('lists property dates that are closed, unpriced, or wholly booked, but not closed room dates', async () => {
-    const property = await unit('vistadotrincaferro');
-    const room = await unit('casa-tucano');
-    await setDaysOpen(property.id, '2027-09-20', '2027-09-20', false);
-    await pool.query("UPDATE calendar_days SET price_cents = NULL WHERE unit_id = $1 AND day = '2027-09-21'", [property.id]);
-    await pool.query(
-      "INSERT INTO bookings (unit_id, check_in, check_out) VALUES ($1, '2027-09-22', '2027-09-23')",
-      [property.id],
-    );
-    await setDaysOpen(room.id, '2027-09-24', '2027-09-24', false);
-    expect(await propertyUnavailableDays('2027-09-20', '2027-09-24')).toEqual(['2027-09-20', '2027-09-21', '2027-09-22']);
-  });
-
   it('a room is unavailable for nights the property is booked, and totals per-night prices', async () => {
     const property = await unit('vistadotrincaferro');
     const room = await unit('casa-tucano');

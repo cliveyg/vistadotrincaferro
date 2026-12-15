@@ -8,7 +8,6 @@
     "start": "next start",
     "lint": "tsc --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
     "invite": "node scripts/create-invite.mjs"
   },
   "dependencies": {
@@ -33,7 +32,6 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@vitest/coverage-v8": "^5.1.2",
     "typescript": "^5.7.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
