@@ -185,6 +185,27 @@ export async function setDaysOpen(unitId: number, from: string, to: string, open
   );
 }
 
+/**
+ * Days in the range (inclusive) when the whole property is unavailable: closed, unpriced, or booked as a whole.
+ * Room closures and room bookings are not counted, so a closed room date can still be reopened.
+ */
+export async function propertyUnavailableDays(from: string, to: string): Promise<string[]> {
+  const { rows } = await pool.query<{ day: string }>(
+    `WITH p AS (SELECT id FROM units WHERE kind = 'property' ORDER BY id LIMIT 1),
+      days AS (SELECT generate_series($1::date, $2::date, interval '1 day')::date AS day)
+     SELECT to_char(days.day, 'YYYY-MM-DD') AS day
+     FROM days CROSS JOIN p
+     WHERE NOT EXISTS (SELECT 1 FROM calendar_days cd
+                        WHERE cd.unit_id = p.id AND cd.day = days.day AND cd.is_open AND cd.price_cents IS NOT NULL)
+        OR EXISTS (SELECT 1 FROM bookings b
+                    WHERE b.unit_id = p.id AND ${blockingBooking('b')}
+                      AND days.day >= b.check_in AND days.day < b.check_out)
+     ORDER BY days.day`,
+    [from, to],
+  );
+  return rows.map((r) => r.day);
+}
+
 export async function setDaysPrice(unitId: number, from: string, to: string, priceCents: number) {
   await pool.query(
     `INSERT INTO calendar_days (unit_id, day, price_cents)
